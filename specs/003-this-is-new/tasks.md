@@ -45,7 +45,7 @@
 - [x] T011 [P] Integration test: ingest extension (e.g., RTMP) exposes source to timeline — `/Users/mio/work/montage/test/integration/ingest_extension_source_test.exs`.
 - [x] T012 [P] Integration test: resume render after transient failure (idempotent frame retries) — `/Users/mio/work/montage/test/integration/resume_render_after_failure_test.exs`.
 - [x] T013 [P] Integration test: live timeline update applies without interruption (hot-swap vs seamless TBD) — `/Users/mio/work/montage/test/integration/live_update_timeline_test.exs`.
-- [ ] T014 [P] Integration test: concurrent jobs respect resource/concurrency limits — `/Users/mio/work/montage/test/integration/resource_concurrency_limits_test.exs`.
+- [x] T014 [P] Integration test: concurrent jobs respect resource/concurrency limits — `/Users/mio/work/montage/test/integration/resource_concurrency_limits_test.exs`.
 - [ ] T015 Unit test: timeline model deterministic frame evaluation — `/Users/mio/work/montage/test/unit/timeline_evaluation_test.exs`.
 - [ ] T016 Unit test: extension contracts enforce required callbacks — `/Users/mio/work/montage/test/unit/extension_contracts_test.exs`.
 
@@ -59,7 +59,7 @@
 - [ ] T023 Wire CLI render command: `/Users/mio/work/montage/lib/mix/tasks/montage.render.ex` to offline renderer.
 - [ ] T024 Define extension contracts (behaviours):
   - `/Users/mio/work/montage/lib/montage/ext/extension.ex`
-  - `/Users/mio/work/montage/lib/montage/ext/automation_provider.ex`
+  - `/Users/mio/work/montage/lib/montage/lib/montage/ext/automation_provider.ex`
   - `/Users/mio/work/montage/lib/montage/lib/montage/ext/ingest_source.ex`
   - `/Users/mio/work/montage/lib/montage/ext/output_profile.ex`
 - [ ] T025 Implement basic automation provider adapter (stub with error handling): `/Users/mio/work/montage/lib/montage/ext/providers/null_provider.ex`.
