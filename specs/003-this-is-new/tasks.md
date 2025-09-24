@@ -50,7 +50,7 @@
 - [x] T016 Unit test: extension contracts enforce required callbacks — `/Users/mio/work/montage/test/unit/extension_contracts_test.exs`.
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
-- [ ] T017 Implement template catalog and selection: `/Users/mio/work/montage/lib/montage/project/template_catalog.ex` with listing/describe.
+- [x] T017 Implement template catalog and selection: `/Users/mio/work/montage/lib/montage/project/template_catalog.ex` with listing/describe.
 - [ ] T018 Implement CLI project generator (no templates yet): `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex` invoking template catalog.
 - [ ] T019 Implement timeline domain models: `/Users/mio/work/montage/lib/montage/timeline/{timeline.ex,scene.ex,track.ex,transition.ex,overlay.ex}`.
 - [ ] T020 Implement timeline validator with actionable errors: `/Users/mio/work/montage/lib/montage/timeline/validator.ex`.
