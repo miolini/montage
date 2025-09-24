@@ -38,7 +38,7 @@
 ## Phase 3.2: Tests First (TDD) — MUST FAIL BEFORE 3.3
 - [x] T005 [P] Integration test: project init via CLI creates a template project in `/tmp/montage_proj` — `/Users/mio/work/montage/test/integration/montage_new_generates_project_test.exs`.
 - [x] T006 [P] Integration test: timeline validation detects invalid durations/overlaps — `/Users/mio/work/montage/test/integration/timeline_validation_test.exs`.
-- [ ] T007 [P] Integration test: offline render produces a video file at output path — `/Users/mio/work/montage/test/integration/render_produces_file_test.exs`.
+- [x] T007 [P] Integration test: offline render produces a video file at output path — `/Users/mio/work/montage/test/integration/render_produces_file_test.exs`.
 - [ ] T008 [P] Integration test: automation provider failure surfaces clear error and recovery — `/Users/mio/work/montage/test/integration/ai_provider_fallback_test.exs`.
 - [ ] T009 [P] Integration test: start live broadcast with scalable profile reports healthy segments — `/Users/mio/work/montage/test/integration/live_broadcast_scalable_profile_test.exs`.
 - [ ] T010 [P] Integration test: start live broadcast with ultra-low-latency profile reports end-to-end latency — `/Users/mio/work/montage/test/integration/live_broadcast_ll_profile_test.exs`.
