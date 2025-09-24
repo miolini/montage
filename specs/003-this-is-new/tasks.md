@@ -41,7 +41,7 @@
 - [x] T007 [P] Integration test: offline render produces a video file at output path — `/Users/mio/work/montage/test/integration/render_produces_file_test.exs`.
 - [x] T008 [P] Integration test: automation provider failure surfaces clear error and recovery — `/Users/mio/work/montage/test/integration/ai_provider_fallback_test.exs`.
 - [x] T009 [P] Integration test: start live broadcast with scalable profile reports healthy segments — `/Users/mio/work/montage/test/integration/live_broadcast_scalable_profile_test.exs`.
-- [ ] T010 [P] Integration test: start live broadcast with ultra-low-latency profile reports end-to-end latency — `/Users/mio/work/montage/test/integration/live_broadcast_ll_profile_test.exs`.
+- [x] T010 [P] Integration test: start live broadcast with ultra-low-latency profile reports end-to-end latency — `/Users/mio/work/montage/test/integration/live_broadcast_ll_profile_test.exs`.
 - [ ] T011 [P] Integration test: ingest extension (e.g., RTMP) exposes source to timeline — `/Users/mio/work/montage/test/integration/ingest_extension_source_test.exs`.
 - [ ] T012 [P] Integration test: resume render after transient failure (idempotent frame retries) — `/Users/mio/work/montage/test/integration/resume_render_after_failure_test.exs`.
 - [ ] T013 [P] Integration test: live timeline update applies without interruption (hot-swap vs seamless TBD) — `/Users/mio/work/montage/test/integration/live_update_timeline_test.exs`.
