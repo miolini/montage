@@ -46,7 +46,7 @@
 - [x] T012 [P] Integration test: resume render after transient failure (idempotent frame retries) — `/Users/mio/work/montage/test/integration/resume_render_after_failure_test.exs`.
 - [x] T013 [P] Integration test: live timeline update applies without interruption (hot-swap vs seamless TBD) — `/Users/mio/work/montage/test/integration/live_update_timeline_test.exs`.
 - [x] T014 [P] Integration test: concurrent jobs respect resource/concurrency limits — `/Users/mio/work/montage/test/integration/resource_concurrency_limits_test.exs`.
-- [ ] T015 Unit test: timeline model deterministic frame evaluation — `/Users/mio/work/montage/test/unit/timeline_evaluation_test.exs`.
+- [x] T015 Unit test: timeline model deterministic frame evaluation — `/Users/mio/work/montage/test/unit/timeline_evaluation_test.exs`.
 - [ ] T016 Unit test: extension contracts enforce required callbacks — `/Users/mio/work/montage/test/unit/extension_contracts_test.exs`.
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
