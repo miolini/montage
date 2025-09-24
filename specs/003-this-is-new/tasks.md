@@ -33,7 +33,7 @@
   - `/Users/mio/work/montage/lib/montage/render/` (offline renderer)
   - `/Users/mio/work/montage/lib/montage/live/` (broadcaster, profiles)
   - `/Users/mio/work/montage/lib/montage/ext/` (extension contracts)
-- [ ] T004 [P] Add test directories: `/Users/mio/work/montage/test/integration/`, `/Users/mio/work/montage/test/unit/`, `/Users/mio/work/montage/test/contract/` (even if empty initially).
+- [x] T004 [P] Add test directories: `/Users/mio/work/montage/test/integration/`, `/Users/mio/work/montage/test/unit/`, `/Users/mio/work/montage/test/contract/` (even if empty initially).
 
 ## Phase 3.2: Tests First (TDD) — MUST FAIL BEFORE 3.3
 - [ ] T005 [P] Integration test: project init via CLI creates a template project in `/tmp/montage_proj` — `/Users/mio/work/montage/test/integration/montage_new_generates_project_test.exs`.
