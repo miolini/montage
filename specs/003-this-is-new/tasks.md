@@ -44,7 +44,7 @@
 - [x] T010 [P] Integration test: start live broadcast with ultra-low-latency profile reports end-to-end latency — `/Users/mio/work/montage/test/integration/live_broadcast_ll_profile_test.exs`.
 - [x] T011 [P] Integration test: ingest extension (e.g., RTMP) exposes source to timeline — `/Users/mio/work/montage/test/integration/ingest_extension_source_test.exs`.
 - [x] T012 [P] Integration test: resume render after transient failure (idempotent frame retries) — `/Users/mio/work/montage/test/integration/resume_render_after_failure_test.exs`.
-- [ ] T013 [P] Integration test: live timeline update applies without interruption (hot-swap vs seamless TBD) — `/Users/mio/work/montage/test/integration/live_update_timeline_test.exs`.
+- [x] T013 [P] Integration test: live timeline update applies without interruption (hot-swap vs seamless TBD) — `/Users/mio/work/montage/test/integration/live_update_timeline_test.exs`.
 - [ ] T014 [P] Integration test: concurrent jobs respect resource/concurrency limits — `/Users/mio/work/montage/test/integration/resource_concurrency_limits_test.exs`.
 - [ ] T015 Unit test: timeline model deterministic frame evaluation — `/Users/mio/work/montage/test/unit/timeline_evaluation_test.exs`.
 - [ ] T016 Unit test: extension contracts enforce required callbacks — `/Users/mio/work/montage/test/unit/extension_contracts_test.exs`.
