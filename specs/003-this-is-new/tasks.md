@@ -27,7 +27,7 @@
 
 ## Phase 3.1: Setup
 - [x] T001 Ensure Mix project baseline and CI-ready tooling in `/Users/mio/work/montage/mix.exs` and formatter/credo configs; add aliases for test tasks.
-- [ ] T002 Create CLI tasks skeletons: `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex`, `/Users/mio/work/montage/lib/mix/tasks/montage.render.ex`, `/Users/mio/work/montage/lib/mix/tasks/montage.live.ex` (no logic yet).
+- [x] T002 Create CLI tasks skeletons: `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex`, `/Users/mio/work/montage/lib/mix/tasks/montage.render.ex`, `/Users/mio/work/montage/lib/mix/tasks/montage.live.ex` (no logic yet).
 - [ ] T003 [P] Establish module namespaces and directories:
   - `/Users/mio/work/montage/lib/montage/timeline/` (models, validation)
   - `/Users/mio/work/montage/lib/montage/render/` (offline renderer)

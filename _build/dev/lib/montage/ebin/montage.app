@@ -1,0 +1,9 @@
+{application,montage,
+             [{modules,['Elixir.Mix.Tasks.Montage.Live',
+                        'Elixir.Mix.Tasks.Montage.New',
+                        'Elixir.Mix.Tasks.Montage.Render']},
+              {optional_applications,[]},
+              {applications,[kernel,stdlib,elixir,logger]},
+              {description,"montage"},
+              {registered,[]},
+              {vsn,"0.1.0"}]}.
