@@ -1,14 +1,22 @@
 defmodule Mix.Tasks.Montage.Render do
   use Mix.Task
 
-  @shortdoc "Render a video file from a Montage timeline"
+  @shortdoc "Render a video (or frames) from a Montage DSL timeline"
   @moduledoc """
-  Renders a video file from a Montage timeline.
+  Renders a video (or frames) from a Montage DSL timeline.
 
   Usage:
-      mix montage.render OUTPUT_PATH [--retries N] [--simulate transient] [--resume]
+      mix montage.render [OUTPUT_PATH] [--dsl PATH] [--backend image_sequence] [--max-frames N] [--retries N] [--simulate transient] [--resume]
+
+  Defaults:
+    OUTPUT_PATH: tmp/output.mp4
+    --dsl: timeline.exs
+    --backend: image_sequence (if not configured already)
 
   Options:
+    --dsl             Path to a DSL .exs file that evaluates to a DSL AST
+    --backend         Drawing backend (:image_sequence)
+    --max-frames      Limit frames rendered/encoded (for smoke tests)
     --retries, -r     Number of retries on transient failure (default 0)
     --simulate        Simulate a failure: "transient"
     --resume          Resume after a simulated failure
@@ -22,27 +30,40 @@ defmodule Mix.Tasks.Montage.Render do
 
     {opts, positional, _} =
       OptionParser.parse(args,
-        switches: [retries: :integer, simulate: :string, resume: :boolean],
+        switches: [
+          dsl: :string,
+          backend: :string,
+          max_frames: :integer,
+          retries: :integer,
+          simulate: :string,
+          resume: :boolean
+        ],
         aliases: [r: :retries]
       )
 
-    case positional do
-      [output_path | _] ->
-        timeline = demo_timeline()
-        sim_opt = parse_simulate(opts[:simulate])
-        resume = opts[:resume] || false
-        retries = opts[:retries] || 0
+    output_path = List.first(positional) || "tmp/output.mp4"
+    dsl_path = opts[:dsl] || "timeline.exs"
 
-        render_opts = Keyword.merge([], [retries: retries, resume: resume])
-        render_opts = if sim_opt, do: Keyword.put(render_opts, :simulate, sim_opt), else: render_opts
+    ensure_backend!(opts[:backend])
 
-        case OfflineRenderer.render(timeline, output_path, render_opts) do
-          {:ok, path} -> Mix.shell().info([:green, "Rendered: ", path])
-          {:error, reason} -> Mix.raise("Render failed: #{inspect(reason)}")
-        end
+    unless File.exists?(dsl_path) do
+      Mix.raise("DSL file not found: #{dsl_path}")
+    end
 
-      _ ->
-        Mix.raise("Usage: mix montage.render OUTPUT_PATH [--retries N] [--simulate transient] [--resume]")
+    {dsl_ast, _binding} = Code.eval_file(dsl_path)
+    plan = Montage.DSL.Compiler.compile(dsl_ast)
+
+    sim_opt = parse_simulate(opts[:simulate])
+    resume = opts[:resume] || false
+    retries = opts[:retries] || 0
+
+    render_opts = Keyword.merge([], [retries: retries, resume: resume])
+    render_opts = if sim_opt, do: Keyword.put(render_opts, :simulate, sim_opt), else: render_opts
+    render_opts = if opts[:max_frames], do: Keyword.put(render_opts, :max_frames, opts[:max_frames]), else: render_opts
+
+    case OfflineRenderer.render(plan, output_path, render_opts) do
+      {:ok, path} -> Mix.shell().info([:green, "Rendered: ", path])
+      {:error, reason} -> Mix.raise("Render failed: #{inspect(reason)}")
     end
   end
 
@@ -50,12 +71,25 @@ defmodule Mix.Tasks.Montage.Render do
   defp parse_simulate("transient"), do: :transient_error
   defp parse_simulate(_), do: nil
 
-  defp demo_timeline do
-    %{
-      fps: 30,
-      tracks: [
-        %{type: :video, clips: [%{id: "a", start: 0, duration: 30}]}
-      ]
-    }
+  defp ensure_backend!(nil) do
+    case Application.get_env(:montage, :drawing_backend, :none) do
+      :none -> Application.put_env(:montage, :drawing_backend, :image_sequence)
+      _ -> :ok
+    end
+  end
+
+  defp ensure_backend!(backend) when is_binary(backend) do
+    atom =
+      case backend do
+        "image_sequence" -> :image_sequence
+        other ->
+          try do
+            String.to_existing_atom(other)
+          rescue
+            ArgumentError -> :image_sequence
+          end
+      end
+
+    Application.put_env(:montage, :drawing_backend, atom)
   end
 end

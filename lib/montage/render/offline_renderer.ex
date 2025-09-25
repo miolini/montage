@@ -8,7 +8,9 @@ defmodule Montage.Render.OfflineRenderer do
   - Supports resume: true to proceed after a simulated failure
   - Renders via a simple 2D backend when a compiled plan is provided
     (currently supports :image_sequence backend writing PPM frames)
+  - When output_path ends with .mp4 and encoder available, encodes frames to MP4 automatically
   - Retries according to :retries option (default 0)
+  - Options: max_frames: limit number of frames rendered/encoded (for smoke tests)
   """
 
   @type plan :: %{instructions: list(), fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
@@ -23,7 +25,7 @@ defmodule Montage.Render.OfflineRenderer do
         maybe_simulate_failure!(opts, attempt)
         ensure_output_dir!(output_path)
         dummy_frame_loop(plan_or_timeline)
-        case do_render(output_path, plan_or_timeline) do
+        case do_render(output_path, plan_or_timeline, opts) do
           {:ok, out} -> {:ok, out}
           {:error, reason} -> {:error, reason}
         end
@@ -57,24 +59,32 @@ defmodule Montage.Render.OfflineRenderer do
   end
 
   # Render dispatcher
-  defp do_render(output_path, %{instructions: _} = plan) do
+  defp do_render(output_path, %{instructions: _} = plan, opts) do
     backend = Application.get_env(:montage, :drawing_backend, :none)
 
     case backend do
-      :image_sequence -> render_image_sequence(output_path, plan)
+      :image_sequence ->
+        with {:ok, dir} <- render_image_sequence(output_path, plan, opts) do
+          case Path.extname(output_path) do
+            ".mp4" -> encode_frames_to_mp4(dir, plan.fps, output_path)
+            _ -> {:ok, dir}
+          end
+        end
+
       :none -> {:error, :backend_unconfigured}
       other -> {:error, {:unsupported_backend, other}}
     end
   end
 
   # Legacy, not yet supported
-  defp do_render(_output_path, %{tracks: _}) do
+  defp do_render(_output_path, %{tracks: _}, _opts) do
     {:error, :not_implemented}
   end
 
   # Write PPM image sequence frames to a directory derived from output_path.
-  defp render_image_sequence(output_path, %{fps: _fps, size: {w, h}, duration_frames: frames}) do
-    frames = max(frames, 1)
+  defp render_image_sequence(output_path, %{fps: _fps, size: {w, h}, duration_frames: frames} = plan, opts) do
+    frames_cap = Keyword.get(opts, :max_frames, frames)
+    frames = max(min(frames, frames_cap), 1)
     dir =
       case Path.extname(output_path) do
         ".mp4" -> output_path <> ".frames"
@@ -84,21 +94,119 @@ defmodule Montage.Render.OfflineRenderer do
     File.rm_rf(dir)
     File.mkdir_p!(dir)
 
-    # Write simple black frames (PPM P6). We ignore instructions for now.
+    instructions = Map.get(plan, :instructions, [])
+
     for i <- 0..(frames - 1) do
       filename = Path.join(dir, :io_lib.format("frame_~6..0B.ppm", [i]) |> IO.iodata_to_binary())
-      :ok = write_ppm(filename, w, h, {0, 0, 0})
+      active_rects =
+        instructions
+        |> Enum.filter(fn ins -> ins[:type] == :rect and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+        |> Enum.map(&normalize_rect(&1, w, h))
+        |> Enum.reject(&is_nil/1)
+
+      base_rgb = {0, 0, 0}
+      :ok = write_ppm_frame(filename, w, h, base_rgb, active_rects)
     end
 
     {:ok, dir}
   end
 
-  defp write_ppm(path, width, height, {r, g, b}) do
-    header = "P6\n#{width} #{height}\n255\n"
-    pixel = <<r, g, b>>
-    row = :binary.copy(pixel, width)
-    data = :binary.copy(row, height)
-    File.write(path, [header, data])
+  defp normalize_rect(%{x: x, y: y, w: rw, h: rh, color: color}, w, h) do
+    {r, g, b} = parse_color(color)
+    x0 = max(0, trunc(x || 0))
+    y0 = max(0, trunc(y || 0))
+    x1 = min(w, x0 + max(0, trunc(rw || 0)))
+    y1 = min(h, y0 + max(0, trunc(rh || 0)))
+    if x1 > x0 and y1 > y0, do: %{x0: x0, x1: x1, y0: y0, y1: y1, rgb: {r, g, b}}, else: nil
+  end
+
+  defp normalize_rect(_, _w, _h), do: nil
+
+  defp parse_color(<<"#", rest::binary>>) when byte_size(rest) == 6 do
+    <<r::binary-size(2), g::binary-size(2), b::binary-size(2)>> = rest
+    {String.to_integer(r, 16), String.to_integer(g, 16), String.to_integer(b, 16)}
+  end
+
+  defp parse_color("black"), do: {0, 0, 0}
+  defp parse_color("white"), do: {255, 255, 255}
+  defp parse_color(_), do: {255, 255, 255}
+
+  defp write_ppm_frame(path, width, height, base_rgb, rects) do
+    {:ok, io} = File.open(path, [:write, :raw, :binary])
+    try do
+      header = "P6\n#{width} #{height}\n255\n"
+      :ok = IO.binwrite(io, header)
+
+      for y <- 0..(height - 1) do
+        segments =
+          rects
+          |> Enum.filter(fn r -> y >= r.y0 and y < r.y1 end)
+          |> Enum.map(fn r -> {r.x0, r.x1, r.rgb} end)
+          |> Enum.sort_by(fn {x0, _x1, _} -> x0 end)
+
+        row = build_row(width, base_rgb, segments)
+        :ok = IO.binwrite(io, row)
+      end
+
+      :ok
+    after
+      File.close(io)
+    end
+  end
+
+  defp build_row(width, {br, bg, bb}, segments) do
+    base_pixel = <<br, bg, bb>>
+
+    {iodata, last_x} =
+      Enum.reduce(segments, {[], 0}, fn {x0, x1, {r, g, b}}, {acc, lx} ->
+        x0 = max(lx, x0)
+        x1 = max(x0, x1)
+        gap = x0 - lx
+        segw = x1 - x0
+        acc =
+          if gap > 0 do
+            [acc, :binary.copy(base_pixel, gap)]
+          else
+            acc
+          end
+        seg = :binary.copy(<<r, g, b>>, segw)
+        {[acc, seg], x1}
+      end)
+
+    tail = width - last_x
+    iodata = if tail > 0, do: [iodata, :binary.copy(base_pixel, tail)], else: iodata
+    IO.iodata_to_binary(iodata)
+  end
+
+  defp encode_frames_to_mp4(dir, fps, output_path) do
+    case System.find_executable("ffmpeg") do
+      nil -> {:error, :encoder_not_found}
+      ffmpeg ->
+        files =
+          case File.ls(dir) do
+            {:ok, list} -> Enum.filter(list, &String.match?(&1, ~r/^frame_\d{6}\.ppm$/))
+            _ -> []
+          end
+
+        frame_count = max(length(files), 1)
+        pattern = Path.join(dir, "frame_%06d.ppm")
+
+        args = [
+          "-y",
+          "-f", "image2",
+          "-start_number", "0",
+          "-framerate", to_string(fps),
+          "-i", pattern,
+          "-frames:v", Integer.to_string(frame_count),
+          "-c:v", "libx264",
+          "-pix_fmt", "yuv420p",
+          "-movflags", "+faststart",
+          output_path
+        ]
+
+        {out, status} = System.cmd(ffmpeg, args, stderr_to_stdout: true)
+        if status == 0, do: {:ok, output_path}, else: {:error, {:encoder_failed, out}}
+    end
   end
 
   defp do_with_retries(retries, fun), do: exec_with_attempt(fun, 0, max(retries, 0))
