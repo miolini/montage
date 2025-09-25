@@ -78,7 +78,7 @@
 - [x] T035 Implement graceful retry/resume strategy for render jobs: `/Users/mio/work/montage/lib/montage/render/retry.ex`.
 
 ## Phase 3.5: Polish
-- [ ] T036 [P] Unit tests for validator edge cases: `/Users/mio/work/montage/test/unit/timeline_validator_edge_cases_test.exs`.
+- [x] T036 [P] Unit tests for validator edge cases: `/Users/mio/work/montage/test/unit/timeline_validator_edge_cases_test.exs`.
 - [ ] T037 [P] Unit tests for broadcaster state and event flow: `/Users/mio/work/montage/test/unit/broadcaster_state_test.exs`.
 - [ ] T038 [P] Performance tests: offline render throughput and live latency budgets — `/Users/mio/work/montage/test/perf/perf_tests.exs`.
 - [ ] T039 [P] Update framework docs: `/Users/mio/work/montage/README.md` feature overview and `/Users/mio/work/montage/specs/003-this-is-new/quickstart.md` cross-links.
