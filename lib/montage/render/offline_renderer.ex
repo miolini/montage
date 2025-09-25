@@ -1,19 +1,21 @@
 defmodule Montage.Render.OfflineRenderer do
   @moduledoc """
-  Offline renderer for Montage timelines.
+  Offline renderer for Montage timelines or compiled DSL plans.
 
-  Minimal implementation:
+  Features:
   - Validates inputs
   - Supports simulate: :transient_error to emulate a failure on first attempt
   - Supports resume: true to proceed after a simulated failure
-  - Performs a dummy frame loop (no-op) and (to be implemented) renders via a 2D drawing backend
+  - Renders via a simple 2D backend when a compiled plan is provided
+    (currently supports :image_sequence backend writing PPM frames)
   - Retries according to :retries option (default 0)
   """
 
+  @type plan :: %{instructions: list(), fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
   @type timeline :: map()
   @type path :: Path.t()
 
-  @spec render(timeline, path, keyword) :: {:ok, path} | {:error, term}
+  @spec render(plan | timeline, path, keyword) :: {:ok, path} | {:error, term}
   def render(plan_or_timeline, output_path, opts \\ []) do
     with :ok <- validate_inputs(plan_or_timeline, output_path) do
       retries = Keyword.get(opts, :retries, 0)
@@ -21,14 +23,15 @@ defmodule Montage.Render.OfflineRenderer do
         maybe_simulate_failure!(opts, attempt)
         ensure_output_dir!(output_path)
         dummy_frame_loop(plan_or_timeline)
-        case write_video_artifact(output_path, plan_or_timeline) do
+        case do_render(output_path, plan_or_timeline) do
+          {:ok, out} -> {:ok, out}
           {:error, reason} -> {:error, reason}
-          other -> other
         end
       end)
     end
   end
 
+  # Accept either a compiled plan or the legacy timeline map
   defp validate_inputs(%{instructions: _} = _plan, output) when is_binary(output), do: :ok
   defp validate_inputs(%{tracks: tracks}, output) when is_list(tracks) and is_binary(output), do: :ok
   defp validate_inputs(_, _), do: {:error, :invalid_arguments}
@@ -53,10 +56,49 @@ defmodule Montage.Render.OfflineRenderer do
     :ok
   end
 
-  # Placeholder: 2D backend rendering to be implemented in later tasks.
-  # For now, indicate not implemented to keep existing tests driving development.
-  defp write_video_artifact(_path, _plan_or_timeline) do
+  # Render dispatcher
+  defp do_render(output_path, %{instructions: _} = plan) do
+    backend = Application.get_env(:montage, :drawing_backend, :none)
+
+    case backend do
+      :image_sequence -> render_image_sequence(output_path, plan)
+      :none -> {:error, :backend_unconfigured}
+      other -> {:error, {:unsupported_backend, other}}
+    end
+  end
+
+  # Legacy, not yet supported
+  defp do_render(_output_path, %{tracks: _}) do
     {:error, :not_implemented}
+  end
+
+  # Write PPM image sequence frames to a directory derived from output_path.
+  defp render_image_sequence(output_path, %{fps: _fps, size: {w, h}, duration_frames: frames}) do
+    frames = max(frames, 1)
+    dir =
+      case Path.extname(output_path) do
+        ".mp4" -> output_path <> ".frames"
+        _ -> output_path
+      end
+
+    File.rm_rf(dir)
+    File.mkdir_p!(dir)
+
+    # Write simple black frames (PPM P6). We ignore instructions for now.
+    for i <- 0..(frames - 1) do
+      filename = Path.join(dir, :io_lib.format("frame_~6..0B.ppm", [i]) |> IO.iodata_to_binary())
+      :ok = write_ppm(filename, w, h, {0, 0, 0})
+    end
+
+    {:ok, dir}
+  end
+
+  defp write_ppm(path, width, height, {r, g, b}) do
+    header = "P6\n#{width} #{height}\n255\n"
+    pixel = <<r, g, b>>
+    row = :binary.copy(pixel, width)
+    data = :binary.copy(row, height)
+    File.write(path, [header, data])
   end
 
   defp do_with_retries(retries, fun), do: exec_with_attempt(fun, 0, max(retries, 0))

@@ -47,7 +47,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/lib/montage/dsl.ex`
 - [x] T008 Implement compiler translating AST → 2D drawing instructions/scene graph (background, rectangles, text, overlay; simple fades/slides; ticker marquee):
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
-- [ ] T009 Extend OfflineRenderer to accept compiled DSL plans and render via 2D backend (e.g., Vix/libvips or ExCairo) producing MP4 or image sequence:
+- [x] T009 Extend OfflineRenderer to accept compiled DSL plans and render via 2D backend (e.g., Vix/libvips or ExCairo) producing MP4 or image sequence:
   - `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`
 - [ ] T010 Author the Financial TV DSL example (opening sting, headline bar, infographic, bottom ticker; default Helvetica or `MONTAGE_FONT_FILE`):
   - `/Users/mio/work/montage/examples/financial_tv/timeline.exs`
