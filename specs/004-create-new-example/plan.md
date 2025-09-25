@@ -67,3 +67,5 @@ Status: In Progress
 - [ ] Phase 2 tasks.md generated
 - [ ] Quickstart updated
 - [ ] Implementation completed
+- [ ] Tests passing
+- [ ] Docs reviewed
