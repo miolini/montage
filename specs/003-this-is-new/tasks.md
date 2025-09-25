@@ -65,7 +65,7 @@
   - `/Users/mio/work/montage/lib/montage/lib/montage/ext/output_profile.ex`
 - [x] T025 Implement basic automation provider adapter (stub with error handling): `/Users/mio/work/montage/lib/montage/ext/providers/null_provider.ex`.
 - [x] T026 Implement live broadcaster core with pluggable profiles: `/Users/mio/work/montage/lib/montage/live/broadcaster.ex`.
-- [ ] T027 Provide scalable distribution profile interface (segments, metrics): `/Users/mio/work/montage/lib/montage/live/profiles/scalable_profile.ex`.
+- [x] T027 Provide scalable distribution profile interface (segments, metrics): `/Users/mio/work/montage/lib/montage/live/profiles/scalable_profile.ex`.
 - [ ] T028 Provide ultra-low-latency profile interface (latency reporting): `/Users/mio/work/montage/lib/montage/live/profiles/low_latency_profile.ex`.
 - [ ] T029 Wire CLI live command to broadcaster: `/Users/mio/work/montage/lib/mix/tasks/montage.live.ex`.
 - [ ] T030 Implement observability API (events, progress, metrics): `/Users/mio/work/montage/lib/montage/observability.ex`.
