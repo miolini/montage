@@ -68,7 +68,7 @@
 - [x] T027 Provide scalable distribution profile interface (segments, metrics): `/Users/mio/work/montage/lib/montage/live/profiles/scalable_profile.ex`.
 - [x] T028 Provide ultra-low-latency profile interface (latency reporting): `/Users/mio/work/montage/lib/montage/live/profiles/low_latency_profile.ex`.
 - [x] T029 Wire CLI live command to broadcaster: `/Users/mio/work/montage/lib/mix/tasks/montage.live.ex`.
-- [ ] T030 Implement observability API (events, progress, metrics): `/Users/mio/work/montage/lib/montage/observability.ex`.
+- [x] T030 Implement observability API (events, progress, metrics): `/Users/mio/work/montage/lib/montage/observability.ex`.
 
 ## Phase 3.4: Integration
 - [ ] T031 Add example templates for project init: `/Users/mio/work/montage/examples/basic/` with minimal timeline and assets.
