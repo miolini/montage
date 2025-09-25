@@ -1,4 +1,3 @@
-:erlang.system_time()
 # Used by "mix format"
 [
   inputs: [

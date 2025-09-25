@@ -7,6 +7,7 @@
         included: ["lib/", "src/", "test/", "mix.exs"],
         excluded: ["_build/", "deps/", "node_modules/"]
       },
+      strict: true,
       checks: [
         {Credo.Check.Consistency.LineEndings, []},
         {Credo.Check.Consistency.SpaceInParentheses, []},
@@ -17,7 +18,7 @@
         {Credo.Check.Readability.LargeNumbers, []},
         {Credo.Check.Readability.MaxLineLength, priority: :low, max_length: 120},
         {Credo.Check.Readability.ModuleAttributeNames, []},
-        {Credo.Check.Readability.ModuleDoc, false},
+        {Credo.Check.Readability.ModuleDoc, []},
         {Credo.Check.Readability.ParenthesesOnZeroArityDefs, []},
         {Credo.Check.Readability.Semicolons, []},
         {Credo.Check.Readability.StringSigils, []},
@@ -38,8 +39,7 @@
         {Credo.Check.Warning.UnusedPathOperation, []},
         {Credo.Check.Warning.UnusedRegexOperation, []},
         {Credo.Check.Warning.UnusedStringOperation, []},
-        {Credo.Check.Warning.UnusedTupleOperation, []},
-        {Credo.Check.Warning.OperationOnSameValues, []}
+        {Credo.Check.Warning.UnusedTupleOperation, []}
       ]
     }
   ]
