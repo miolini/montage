@@ -74,7 +74,7 @@
 - [x] T031 Add example templates for project init: `/Users/mio/work/montage/examples/basic/` with minimal timeline and assets.
 - [x] T032 Add docs for CLI commands and workflows: `/Users/mio/work/montage/examples/README.md` and `/Users/mio/work/montage/specs/003-this-is-new/quickstart.md` (if created later, keep paths consistent).
 - [x] T033 Provide configuration and secret management scaffolding: `/Users/mio/work/montage/lib/montage/config.ex` + env handling.
-- [ ] T034 Implement resource scheduler for concurrency limits: `/Users/mio/work/montage/lib/montage/scheduler.ex`.
+- [x] T034 Implement resource scheduler for concurrency limits: `/Users/mio/work/montage/lib/montage/scheduler.ex`.
 - [ ] T035 Implement graceful retry/resume strategy for render jobs: `/Users/mio/work/montage/lib/montage/render/retry.ex`.
 
 ## Phase 3.5: Polish
