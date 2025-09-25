@@ -13,6 +13,58 @@ defmodule Montage.Render.OfflineRenderer do
   - Options: max_frames: limit number of frames rendered/encoded (for smoke tests)
   """
 
+  import Bitwise
+
+  @font_w 5
+  @font_h 7
+  @font_spacing 1
+
+  # Minimal 5x7 glyphs (defined early for use below)
+  defp glyph_bmp(?A), do: [0b01110,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001]
+  defp glyph_bmp(?B), do: [0b11110,0b10001,0b11110,0b10001,0b10001,0b10001,0b11110]
+  defp glyph_bmp(?C), do: [0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110]
+  defp glyph_bmp(?D), do: [0b11100,0b10010,0b10001,0b10001,0b10001,0b10010,0b11100]
+  defp glyph_bmp(?E), do: [0b11111,0b10000,0b11110,0b10000,0b10000,0b10000,0b11111]
+  defp glyph_bmp(?F), do: [0b11111,0b10000,0b11110,0b10000,0b10000,0b10000,0b10000]
+  defp glyph_bmp(?G), do: [0b01110,0b10001,0b10000,0b10111,0b10001,0b10001,0b01111]
+  defp glyph_bmp(?H), do: [0b10001,0b10001,0b11111,0b10001,0b10001,0b10001,0b10001]
+  defp glyph_bmp(?I), do: [0b01110,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110]
+  defp glyph_bmp(?J), do: [0b00001,0b00001,0b00001,0b00001,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?K), do: [0b10001,0b10010,0b10100,0b11000,0b10100,0b10010,0b10001]
+  defp glyph_bmp(?L), do: [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111]
+  defp glyph_bmp(?M), do: [0b10001,0b11011,0b10101,0b10001,0b10001,0b10001,0b10001]
+  defp glyph_bmp(?N), do: [0b10001,0b11001,0b10101,0b10011,0b10001,0b10001,0b10001]
+  defp glyph_bmp(?O), do: [0b01110,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?P), do: [0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000]
+  defp glyph_bmp(?Q), do: [0b01110,0b10001,0b10001,0b10001,0b10101,0b10010,0b01101]
+  defp glyph_bmp(?R), do: [0b11110,0b10001,0b10001,0b11110,0b10100,0b10010,0b10001]
+  defp glyph_bmp(?S), do: [0b01111,0b10000,0b10000,0b01110,0b00001,0b00001,0b11110]
+  defp glyph_bmp(?T), do: [0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100]
+  defp glyph_bmp(?U), do: [0b10001,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?V), do: [0b10001,0b10001,0b10001,0b10001,0b10001,0b01010,0b00100]
+  defp glyph_bmp(?W), do: [0b10001,0b10001,0b10001,0b10101,0b10101,0b10101,0b01010]
+  defp glyph_bmp(?X), do: [0b10001,0b01010,0b00100,0b00100,0b01010,0b10001,0b10001]
+  defp glyph_bmp(?Y), do: [0b10001,0b01010,0b00100,0b00100,0b00100,0b00100,0b00100]
+  defp glyph_bmp(?Z), do: [0b11111,0b00010,0b00100,0b01000,0b10000,0b10000,0b11111]
+  defp glyph_bmp(?0), do: [0b01110,0b10011,0b10101,0b10101,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?1), do: [0b00100,0b01100,0b00100,0b00100,0b00100,0b00100,0b01110]
+  defp glyph_bmp(?2), do: [0b01110,0b10001,0b00001,0b00110,0b01000,0b10000,0b11111]
+  defp glyph_bmp(?3), do: [0b11110,0b00001,0b00001,0b01110,0b00001,0b00001,0b11110]
+  defp glyph_bmp(?4), do: [0b00010,0b00110,0b01010,0b10010,0b11111,0b00010,0b00010]
+  defp glyph_bmp(?5), do: [0b11111,0b10000,0b11110,0b00001,0b00001,0b10001,0b01110]
+  defp glyph_bmp(?6), do: [0b01110,0b10000,0b11110,0b10001,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?7), do: [0b11111,0b00001,0b00010,0b00100,0b01000,0b01000,0b01000]
+  defp glyph_bmp(?8), do: [0b01110,0b10001,0b10001,0b01110,0b10001,0b10001,0b01110]
+  defp glyph_bmp(?9), do: [0b01110,0b10001,0b10001,0b01111,0b00001,0b00001,0b01110]
+  defp glyph_bmp(32), do: List.duplicate(0, @font_h) # space
+  defp glyph_bmp(?.), do: [0,0,0,0,0,0,0b00100]
+  defp glyph_bmp(?:), do: [0,0b00100,0,0,0,0b00100,0]
+  defp glyph_bmp(?-), do: [0,0,0,0b11111,0,0,0]
+  defp glyph_bmp(?+), do: [0,0b00100,0b00100,0b11111,0b00100,0b00100,0]
+  defp glyph_bmp(?/), do: [0b00001,0b00010,0b00100,0b01000,0b10000,0,0]
+  defp glyph_bmp(?%), do: [0b10001,0b00010,0b00100,0b01000,0b10000,0,0]
+  defp glyph_bmp(_), do: List.duplicate(0, @font_h)
+
   @type plan :: %{instructions: list(), fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
   @type timeline :: map()
   @type path :: Path.t()
@@ -66,7 +118,7 @@ defmodule Montage.Render.OfflineRenderer do
       :image_sequence ->
         with {:ok, dir} <- render_image_sequence(output_path, plan, opts) do
           case Path.extname(output_path) do
-            ".mp4" -> encode_frames_to_mp4(dir, plan.fps, output_path)
+            ".mp4" -> encode_frames_to_mp4(dir, plan, output_path)
             _ -> {:ok, dir}
           end
         end
@@ -82,7 +134,7 @@ defmodule Montage.Render.OfflineRenderer do
   end
 
   # Write PPM image sequence frames to a directory derived from output_path.
-  defp render_image_sequence(output_path, %{fps: _fps, size: {w, h}, duration_frames: frames} = plan, opts) do
+  defp render_image_sequence(output_path, %{fps: fps, size: {w, h}, duration_frames: frames} = plan, opts) do
     frames_cap = Keyword.get(opts, :max_frames, frames)
     frames = max(min(frames, frames_cap), 1)
     dir =
@@ -95,17 +147,35 @@ defmodule Montage.Render.OfflineRenderer do
     File.mkdir_p!(dir)
 
     instructions = Map.get(plan, :instructions, [])
+    preview_text = Keyword.get(opts, :preview_text, Path.extname(output_path) != ".mp4")
 
     for i <- 0..(frames - 1) do
       filename = Path.join(dir, :io_lib.format("frame_~6..0B.ppm", [i]) |> IO.iodata_to_binary())
-      active_rects =
+
+      rects =
         instructions
         |> Enum.filter(fn ins -> ins[:type] == :rect and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
         |> Enum.map(&normalize_rect(&1, w, h))
         |> Enum.reject(&is_nil/1)
 
+      texts =
+        if preview_text do
+          instructions
+          |> Enum.filter(fn ins -> ins[:type] == :text and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+        else
+          []
+        end
+
+      tickers =
+        if preview_text do
+          instructions
+          |> Enum.filter(fn ins -> ins[:type] == :animated_text and ins[:mode] == :ticker and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+        else
+          []
+        end
+
       base_rgb = {0, 0, 0}
-      :ok = write_ppm_frame(filename, w, h, base_rgb, active_rects)
+      :ok = write_ppm_frame_with_text(filename, w, h, base_rgb, rects, texts, tickers, i, fps)
     end
 
     {:ok, dir}
@@ -138,13 +208,14 @@ defmodule Montage.Render.OfflineRenderer do
       :ok = IO.binwrite(io, header)
 
       for y <- 0..(height - 1) do
-        segments =
+        # Build segments for this row in instruction order (painter's algorithm)
+        raw_segments =
           rects
           |> Enum.filter(fn r -> y >= r.y0 and y < r.y1 end)
           |> Enum.map(fn r -> {r.x0, r.x1, r.rgb} end)
-          # keep original draw order (later items overlay earlier ones)
 
-        row = build_row(width, base_rgb, segments)
+        segments = compose_segments(raw_segments)
+        row = build_row_from_segments(width, base_rgb, segments)
         :ok = IO.binwrite(io, row)
       end
 
@@ -154,85 +225,186 @@ defmodule Montage.Render.OfflineRenderer do
     end
   end
 
-  defp build_row(width, {br, bg, bb}, segments) do
-    # Start with a single span covering the row, then overlay each segment in order
-    spans = [{0, width, {br, bg, bb}}]
-    spans = Enum.reduce(segments, spans, &overlay_span/2)
+  defp write_ppm_frame_with_text(path, width, height, base_rgb, rects, texts, tickers, frame_idx, fps) do
+    {:ok, io} = File.open(path, [:write, :raw, :binary])
+    try do
+      header = "P6\n#{width} #{height}\n255\n"
+      :ok = IO.binwrite(io, header)
 
-    # Turn spans into binary row
-    Enum.reduce(spans, [], fn {x0, x1, {r, g, b}}, acc ->
-      segw = max(x1 - x0, 0)
-      if segw > 0 do
-        [acc, :binary.copy(<<r, g, b>>, segw)]
-      else
-        acc
+      for y <- 0..(height - 1) do
+        # Rect segments (painter base)
+        rect_segments =
+          rects
+          |> Enum.filter(fn r -> y >= r.y0 and y < r.y1 end)
+          |> Enum.map(fn r -> {r.x0, r.x1, r.rgb} end)
+
+        # Text segments for static text
+        text_segments =
+          texts
+          |> Enum.flat_map(fn t -> text_segments_for_row(t, y) end)
+
+        # Ticker segments (animated)
+        ticker_segments =
+          tickers
+          |> Enum.flat_map(fn tk -> ticker_segments_for_row(tk, y, frame_idx, fps, width) end)
+
+        segments = compose_segments(rect_segments ++ text_segments ++ ticker_segments)
+        row = build_row_from_segments(width, base_rgb, segments)
+        :ok = IO.binwrite(io, row)
       end
-    end)
-    |> IO.iodata_to_binary()
+
+      :ok
+    after
+      File.close(io)
+    end
   end
 
-  defp overlay_span({sx0, sx1, srgb} = seg, spans) do
-    # Insert seg over existing spans, splitting overlaps
-    {acc, inserted} =
-      Enum.reduce(spans, {[], false}, fn {x0, x1, rgb}, {acc, inserted} ->
-        cond do
-          x1 <= sx0 or x0 >= sx1 ->
-            {[{x0, x1, rgb} | acc], inserted}
+  defp text_segments_for_row(%{x: x, y: ty, text: text, color: color, size: _size}, row_y) do
+    # Use uppercase simplified font
+    txt = text |> to_string() |> String.upcase()
+    {r, g, b} = parse_color(color || "#f2f2f2")
+    glyphs = for <<c::utf8 <- txt>>, do: glyph_bmp(c)
+    font_h = @font_h
 
-          true ->
-            left = if x0 < sx0, do: [{x0, min(x1, sx0), rgb}], else: []
-            right = if x1 > sx1, do: [{max(x0, sx1), x1, rgb}], else: []
-            {[right ++ [{sx0, sx1, srgb}] ++ left | acc], true}
+    if row_y < ty or row_y >= ty + font_h do
+      []
+    else
+      gy = row_y - ty
+      {segments, _cx} =
+        Enum.reduce(glyphs, {[], x}, fn row_bits, {acc, cx} ->
+          bits = Enum.at(row_bits, gy, 0)
+          segs = glyph_row_to_segments(bits, cx, {r, g, b})
+          {acc ++ segs, cx + @font_w + @font_spacing}
+        end)
+
+      segments
+    end
+  end
+
+  defp text_segments_for_row(_other, _row_y), do: []
+
+  defp ticker_segments_for_row(%{y: ty, height: _h, speed_px_s: speed, items: items}, row_y, frame_idx, fps, width) do
+    txt = Enum.join(items, "   •   ") |> String.upcase()
+    repeat = div(width * 2, String.length(txt) * (@font_w + @font_spacing)) + 2
+    long = String.duplicate(txt <> "   •   ", repeat)
+    px = round(frame_idx * (speed / fps))
+    start_x = rem(width - rem(px, width + String.length(long) * (@font_w + @font_spacing)), width + String.length(long) * (@font_w + @font_spacing))
+    {r, g, b} = {242, 242, 242}
+    glyphs = for <<c::utf8 <- long>>, do: glyph_bmp(c)
+    font_h = @font_h
+
+    if row_y < ty or row_y >= ty + font_h do
+      []
+    else
+      gy = row_y - ty
+      {segments, _cx} =
+        Enum.reduce(glyphs, {[], start_x}, fn row_bits, {acc, cx} ->
+          bits = Enum.at(row_bits, gy, 0)
+          segs = glyph_row_to_segments(bits, cx, {r, g, b})
+          {acc ++ segs, cx + @font_w + @font_spacing}
+        end)
+
+      segments
+    end
+  end
+
+  defp ticker_segments_for_row(_other, _row_y, _i, _fps, _w), do: []
+
+  defp glyph_row_to_segments(bits_mask, start_x, rgb) when is_integer(bits_mask) do
+    # Build segments for runs of 1-bits across 5 columns
+    {acc, on?, run_start} =
+      Enum.reduce(0..(@font_w - 1), {[], false, 0}, fn idx, {acc, on?, run_start} ->
+        bit_on = ((bits_mask >>> (@font_w - 1 - idx)) &&& 0x1) == 1
+        cond do
+          bit_on and not on? -> {acc, true, idx}
+          bit_on and on? -> {acc, true, run_start}
+          not bit_on and on? -> {acc ++ [{start_x + run_start, start_x + idx, rgb}], false, 0}
+          true -> {acc, false, 0}
         end
       end)
 
-    # If seg did not overlap any, append it
-    spans = Enum.reverse(acc)
-    if inserted do
-      # Merge adjacent spans with same color to keep list small
-      merge_adjacent_spans(spans)
-    else
-      merge_adjacent_spans(insert_span(spans, {sx0, sx1, srgb}))
-    end
+    if on?, do: acc ++ [{start_x + run_start, start_x + @font_w, rgb}], else: acc
   end
 
-  defp insert_span(spans, {sx0, sx1, srgb}) do
-    # Insert keeping order by x0
-    {left, right} = Enum.split_while(spans, fn {x0, _x1, _} -> x0 < sx0 end)
-    left ++ [{sx0, sx1, srgb}] ++ right
+  # Compose segments so that later ones overlay earlier ones
+  defp compose_segments(raw_segments) do
+    Enum.reduce(raw_segments, [], fn {x0, x1, _rgb} = seg, acc ->
+      acc
+      |> Enum.flat_map(fn {a0, a1, argb} -> subtract_segment({a0, a1, argb}, {x0, x1}) end)
+      |> then(fn acc2 -> acc2 ++ [seg] end)
+    end)
+    |> Enum.sort_by(fn {x0, _x1, _} -> x0 end)
   end
 
-  defp merge_adjacent_spans([]), do: []
-  defp merge_adjacent_spans([s]), do: [s]
-  defp merge_adjacent_spans([a, b | rest]) do
-    case {a, b} do
-      {{x0, x1, rgb}, {x1b, x2, rgb}} when x1 == x1b ->
-        merge_adjacent_spans([{x0, x2, rgb} | rest])
+  defp subtract_segment({a0, a1, argb}, {x0, x1}) do
+    left0 = a0
+    left1 = min(a1, max(a0, x0))
+    right0 = max(a0, min(a1, x1))
+    right1 = a1
 
-      _ ->
-        [a | merge_adjacent_spans([b | rest])]
-    end
+    segments = []
+    segments = if left1 > left0, do: segments ++ [{left0, left1, argb}], else: segments
+    segments = if right1 > right0, do: segments ++ [{right0, right1, argb}], else: segments
+    segments
   end
 
-  defp encode_frames_to_mp4(dir, fps, output_path) do
+  defp build_row_from_segments(width, {br, bg, bb}, segments) do
+    base_pixel = <<br, bg, bb>>
+
+    iodata = []
+    pos = 0
+
+    {iodata, pos} =
+      Enum.reduce(segments, {iodata, pos}, fn {x0, x1, {r, g, b}}, {acc, cur} ->
+        # clamp to [0,width]
+        x0 = max(0, min(width, x0))
+        x1 = max(0, min(width, x1))
+        if x1 <= x0 do
+          {acc, cur}
+        else
+          # fill gap from cur to x0
+          acc = if x0 > cur, do: [acc, :binary.copy(base_pixel, x0 - cur)], else: acc
+          # draw segment
+          seg = :binary.copy(<<r, g, b>>, x1 - x0)
+          {[acc, seg], max(cur, x1)}
+        end
+      end)
+
+    tail = max(0, width - pos)
+    iodata = if tail > 0, do: [iodata, :binary.copy(base_pixel, tail)], else: iodata
+    IO.iodata_to_binary(iodata)
+  end
+
+  defp encode_frames_to_mp4(dir, plan, output_path) do
     case System.find_executable("ffmpeg") do
       nil -> {:error, :encoder_not_found}
       ffmpeg ->
-        files =
-          case File.ls(dir) do
-            {:ok, list} -> Enum.filter(list, &String.match?(&1, ~r/^frame_\d{6}\.ppm$/))
-            _ -> []
-          end
-
+        files = case File.ls(dir) do
+          {:ok, list} -> Enum.filter(list, &String.match?(&1, ~r/^frame_\d{6}\.ppm$/))
+          _ -> []
+        end
         frame_count = max(length(files), 1)
+        fps = plan.fps
         pattern = Path.join(dir, "frame_%06d.ppm")
 
-        args = [
+        {filtergraph, out_label} = build_drawtext_filtergraph(plan)
+
+        base_args = [
           "-y",
           "-f", "image2",
           "-start_number", "0",
           "-framerate", to_string(fps),
-          "-i", pattern,
+          "-i", pattern
+        ]
+
+        filter_args =
+          if filtergraph == :none do
+            []
+          else
+            ["-filter_complex", filtergraph, "-map", out_label]
+          end
+
+        codec_args = [
           "-frames:v", Integer.to_string(frame_count),
           "-c:v", "libx264",
           "-pix_fmt", "yuv420p",
@@ -240,10 +412,94 @@ defmodule Montage.Render.OfflineRenderer do
           output_path
         ]
 
+        args = base_args ++ filter_args ++ codec_args
         {out, status} = System.cmd(ffmpeg, args, stderr_to_stdout: true)
         if status == 0, do: {:ok, output_path}, else: {:error, {:encoder_failed, out}}
     end
   end
+
+  defp build_drawtext_filtergraph(%{instructions: instr, fps: fps}) do
+    font_opt =
+      case System.get_env("MONTAGE_FONT_FILE") do
+        nil -> "font='Helvetica'"
+        path when is_binary(path) and path != "" -> "fontfile='" <> String.replace(path, "'", "\\'") <> "'"
+      end
+
+    {graph, out_label, _idx} =
+      Enum.reduce(instr, {"", "[0:v]", 0}, fn ins, {acc, prev, idx} ->
+        case ins[:type] do
+          :text ->
+            start_s = ins[:at] / fps
+            end_s = (ins[:at] + ins[:dur]) / fps
+            txt = escape_drawtext(ins[:text] || "")
+            color = ffmpeg_color(ins[:color] || "white")
+            size = max(10, (ins[:size] || 32))
+            y = ins[:y] || 0
+            x_part =
+              cond do
+                ins[:x_expr] -> ":x=" <> ins[:x_expr]
+                is_integer(ins[:x]) -> ":x=" <> to_string(ins[:x])
+                true -> ":x=0"
+              end
+
+            shadow = if ins[:shadow], do: ":shadowcolor=black:shadowx=2:shadowy=2", else: ""
+            box = if ins[:box], do: ":box=1:boxcolor=black@0.5:boxborderw=6", else: ""
+
+            label = "[v" <> Integer.to_string(idx) <> "]"
+            filter =
+              prev <> "drawtext=" <> font_opt <> ":text='" <> txt <> "':fontsize=" <> to_string(size) <>
+              ":fontcolor=" <> color <> x_part <> ":y=" <> to_string(y) <> shadow <> box <>
+              ":enable='between(t," <> :erlang.float_to_binary(start_s, decimals: 3) <> "," <> :erlang.float_to_binary(end_s, decimals: 3) <> ")'" <> label
+            {acc <> (if acc != "", do: ";", else: "") <> filter, label, idx + 1}
+
+          :animated_text ->
+            if ins[:mode] == :ticker do
+              start_s = ins[:at] / fps
+              end_s = (ins[:at] + ins[:dur]) / fps
+              items = Enum.join(ins[:items] || [], "   •   ") |> String.upcase()
+              txt = escape_drawtext(items)
+              color = ffmpeg_color("#f2f2f2")
+              size = 28
+              y = ins[:y] || 0
+              speed = ins[:speed_px_s] || 240
+              x_off = ins[:x_offset] || 0
+              x_expr = to_string(x_off) <> "+w-mod(t*" <> to_string(speed) <> "\\,w+text_w)"
+              label = "[v" <> Integer.to_string(idx) <> "]"
+              filter =
+                prev <> "drawtext=" <> font_opt <> ":text='" <> txt <> "':fontsize=" <> to_string(size) <>
+                ":fontcolor=" <> color <> ":x=" <> x_expr <> ":y=" <> to_string(y) <>
+                ":box=1:boxcolor=black@0.6:boxborderw=6:shadowcolor=black:shadowx=2:shadowy=2" <>
+                ":enable='between(t," <> :erlang.float_to_binary(start_s, decimals: 3) <> "," <> :erlang.float_to_binary(end_s, decimals: 3) <> ")'" <> label
+              {acc <> (if acc != "", do: ";", else: "") <> filter, label, idx + 1}
+            else
+              {acc, prev, idx}
+            end
+
+          _ -> {acc, prev, idx}
+        end
+      end)
+
+    if graph == "" do
+      {:none, "0:v"}
+    else
+      {graph, out_label}
+    end
+  end
+
+  defp escape_drawtext(text) do
+    text
+    |> to_string()
+    |> String.replace("\\", "\\\\")
+    |> String.replace(":", "\\:")
+    |> String.replace("'", "\\'")
+  end
+
+  defp ffmpeg_color(<<"#", rest::binary>>) when byte_size(rest) == 6 do
+    "0x" <> rest
+  end
+  defp ffmpeg_color("white"), do: "white"
+  defp ffmpeg_color("black"), do: "black"
+  defp ffmpeg_color(_), do: "white"
 
   defp do_with_retries(retries, fun), do: exec_with_attempt(fun, 0, max(retries, 0))
 

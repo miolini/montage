@@ -150,4 +150,16 @@ defmodule Montage.DSL do
       }
     end
   end
+
+  # poly/1 — filled polygon
+  defmacro poly(opts) do
+    quote do
+      opts = unquote(opts)
+      %{
+        type: :poly,
+        points: Keyword.get(opts, :points, []),
+        color: Keyword.get(opts, :color, "white")
+      }
+    end
+  end
 end

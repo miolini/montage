@@ -9,7 +9,7 @@ defmodule Montage.DSL.Compiler do
 
   @spec compile(map()) :: %{instructions: [instruction()], fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
   def compile(%{type: :timeline, fps: fps} = tl) do
-    size = {1920, 1080}
+    size = {tl[:width] || 1920, tl[:height] || 1080}
     duration_frames = tl[:duration_frames] || round((tl[:duration_s] || 0) * fps)
 
     instructions =
@@ -28,7 +28,6 @@ defmodule Montage.DSL.Compiler do
       |> List.wrap()
       |> Enum.flat_map(&compile_layer(&1, at, dur, fps, size))
 
-    # Emit a composition marker when there are multiple draw items to indicate overlay order
     if length(base_instr) > 1 do
       base_instr ++ [%{type: :compose, at: at, dur: dur}]
     else
@@ -46,19 +45,43 @@ defmodule Montage.DSL.Compiler do
     [%{type: :rect, x: r.x, y: r.y, w: r.w, h: r.h, color: r.color, at: at, dur: dur}]
   end
 
-  defp compile_item(%{type: :text} = t, at, dur, _fps, _size) do
+  defp compile_item(%{type: :text} = t, at, dur, _fps, {_w, _h}) do
     font = resolve_font(t[:font])
-    [%{type: :text, x: t.x, y: t.y, text: t.text, font: font, size: t.size, color: t.color, at: at, dur: dur}]
+    align = t[:align] || :left
+
+    xopt =
+      case align do
+        :center -> %{x_expr: "(w-text_w)/2"}
+        :right -> %{x_expr: "w-#{t[:x] || 0}-text_w"}
+        _ -> %{x: t[:x] || 0}
+      end
+
+    inst =
+      %{
+        type: :text,
+        text: t[:text],
+        font: font,
+        size: t[:size] || 48,
+        color: t[:color] || "white",
+        y: t[:y] || 0,
+        align: align,
+        shadow: Map.get(t, :shadow, true),
+        box: Map.get(t, :box, false),
+        at: at,
+        dur: dur
+      }
+      |> Map.merge(xopt)
+
+    [inst]
   end
 
   defp compile_item(%{type: :ticker} = tk, at, dur, fps, {w, _h}) do
     speed = tk.speed_px_s
-    # Animated text with x offset over time; renderer will evaluate per frame
-    [%{type: :animated_text, mode: :ticker, y: tk.y, height: tk.height, speed_px_s: speed, width: w, items: tk.items, at: at, dur: dur, fps: fps}]
+    x_offset = tk[:x_offset] || tk[:offset_px] || 0
+    [%{type: :animated_text, mode: :ticker, y: tk.y, height: tk.height, speed_px_s: speed, width: w, items: tk.items, x_offset: x_offset, at: at, dur: dur, fps: fps}]
   end
 
   defp compile_item(%{type: :animate} = a, at, dur, fps, size) do
-    # Wrap animations as separate instruction carrying from/to; renderer applies easing
     [%{type: :animate, easing: a.easing, from: a.from, to: a.to, items: Enum.flat_map(a.items, &compile_item(&1, at, dur, fps, size)), at: at, dur: dur}]
   end
 

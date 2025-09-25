@@ -42,8 +42,8 @@ defmodule Mix.Tasks.Montage.Render do
         aliases: [r: :retries]
       )
 
-    output_path = List.first(positional) || "tmp/financial_tv.mp4"
-    dsl_path = opts[:dsl] || "examples/financial_tv/timeline.exs"
+    output_path = List.first(positional) || "tmp/output.mp4"
+    dsl_path = opts[:dsl] || "examples/output/timeline.exs"
 
     ensure_backend!(opts[:backend])
 
