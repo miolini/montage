@@ -28,10 +28,12 @@ defmodule DSLCompilerTickerTest do
       :not_implemented ->
         flunk("Montage.DSL.Compiler.compile/1 not implemented yet")
 
-      %{filtergraph: fg} when is_binary(fg) ->
-        assert String.contains?(fg, "drawtext=")
-        assert String.contains?(fg, "x=w-mod(t*240\,w)") or String.contains?(fg, "x=mod(-t*240\,w)")
-        assert String.contains?(fg, "enable=")
+      %{instructions: instr} when is_list(instr) ->
+        # Look for a ticker instruction or text with animated x property
+        assert Enum.any?(instr, fn i ->
+                 t = i[:type] || i.type
+                 t in [:ticker, :animated_text]
+               end)
 
       other ->
         flunk("Unexpected compile result: #{inspect(other)}")

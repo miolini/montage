@@ -3,7 +3,7 @@ defmodule DSLCompilerFiltergraphPrimitivesTest do
 
   @moduletag :dsl
 
-  test "compiler emits color, drawbox, drawtext and overlay chains" do
+  test "compiler emits primitives: background, rect, text and overlay composition" do
     ast = %{
       type: :timeline,
       fps: 60,
@@ -27,11 +27,12 @@ defmodule DSLCompilerFiltergraphPrimitivesTest do
       :not_implemented ->
         flunk("Montage.DSL.Compiler.compile/1 not implemented yet")
 
-      %{filtergraph: fg} when is_binary(fg) ->
-        assert String.contains?(fg, "color=")
-        assert String.contains?(fg, "drawbox=")
-        assert String.contains?(fg, "drawtext=")
-        assert String.contains?(fg, "overlay=")
+      %{instructions: instr} when is_list(instr) ->
+        # Expect at least one background fill/rect and one text draw instruction
+        kinds = Enum.map(instr, &(&1[:type] || &1.type))
+        assert Enum.any?(kinds, &(&1 in [:background, :rect]))
+        assert Enum.any?(kinds, &(&1 == :text))
+        assert Enum.any?(kinds, &(&1 == :compose or &1 == :overlay))
 
       other ->
         flunk("Unexpected compile result: #{inspect(other)}")

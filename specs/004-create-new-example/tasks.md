@@ -7,7 +7,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
 
 ## Execution Flow (main)
 ```
-1. Load plan.md (tech stack: Elixir macros DSL, ffmpeg filtergraph; deliverables listed)
+1. Load plan.md (tech stack: Elixir macros DSL, 2D drawing library; deliverables listed)
 2. No optional docs found (contracts/, data-model.md, research.md, quickstart.md absent)
 3. Generate tasks by category (Setup → Tests → Core → Integration → Polish)
 4. Apply rules: tests-first, [P] only for independent files, sequential when same file
@@ -33,11 +33,11 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
 ## Phase 3.2: Tests First (MUST FAIL before 3.3)
 - [x] T002 [P] Unit test for DSL AST normalization and timebase handling (frames/sec):
   - `/Users/mio/work/montage/test/unit/dsl_ast_normalization_test.exs`
-- [x] T003 [P] Unit test for compiler: background + rect + text → expected `-filter_complex` string fragments:
-  - `/Users/mio/work/montage/test/unit/dsl_compiler_filtergraph_primitives_test.exs`
+- [x] T003 [P] Unit test for compiler: background + rect + text → expected drawing instruction fragments:
+  - `/Users/mio/work/montage/test/unit/dsl_compiler_primitives_test.exs`
 - [x] T004 [P] Unit test for compiler ticker/marquee animation (scrolling + loop):
   - `/Users/mio/work/montage/test/unit/dsl_compiler_ticker_test.exs`
-- [x] T005 [P] Integration test: render Financial TV example (60s, 1920x1080@60fps) → valid MP4 at tmp path; skip if ffmpeg not found:
+- [x] T005 [P] Integration test: render Financial TV example (60s, 1920x1080@60fps) → valid output via 2D backend; skip if backend unavailable:
   - `/Users/mio/work/montage/test/integration/financial_tv_example_renders_test.exs`
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
@@ -45,9 +45,9 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/lib/montage/dsl/ast.ex` (module `Montage.DSL.AST` with nested structs)
 - [ ] T007 Implement DSL macros `Montage.DSL` providing: `timeline/2`, `scene/2`, `layer/2`, `text/2`, `rect/2`, `ticker/2`, `animate/2`:
   - `/Users/mio/work/montage/lib/montage/dsl.ex`
-- [ ] T008 Implement compiler translating AST → ffmpeg filtergraph (color, drawbox, drawtext, overlay; simple fades/slides; ticker marquee):
+- [ ] T008 Implement compiler translating AST → 2D drawing instructions/scene graph (background, rectangles, text, overlay; simple fades/slides; ticker marquee):
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
-- [ ] T009 Extend OfflineRenderer to accept compiled DSL plans alongside existing timelines; invoke ffmpeg with `-filter_complex` when given a filtergraph plan; add helpful error on missing ffmpeg:
+- [ ] T009 Extend OfflineRenderer to accept compiled DSL plans and render via 2D backend (e.g., Vix/libvips or ExCairo) producing MP4 or image sequence:
   - `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`
 - [ ] T010 Author the Financial TV DSL example (opening sting, headline bar, infographic, bottom ticker; default Helvetica or `MONTAGE_FONT_FILE`):
   - `/Users/mio/work/montage/examples/financial_tv/timeline.exs`
@@ -61,9 +61,9 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/examples/README.md`
 
 ## Phase 3.5: Polish
-- [ ] T014 [P] Unit tests for compiler error cases (unsupported node, missing font, invalid durations):
+- [ ] T014 [P] Unit tests for compiler error cases (unsupported node, missing font, invalid durations, backend unavailable):
   - `/Users/mio/work/montage/test/unit/dsl_compiler_errors_test.exs`
-- [ ] T015 [P] Performance test: compile time and render command assembly under threshold:
+- [ ] T015 [P] Performance test: compile time and per-frame render under threshold:
   - `/Users/mio/work/montage/test/perf/dsl_compiler_perf_test.exs`
 - [ ] T016 [P] Docs update: project README feature overview and quickstart note linking Financial TV example:
   - `/Users/mio/work/montage/README.md`
@@ -82,7 +82,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
 ```
 # Launch unit + integration test authoring in parallel (after T001):
 Task: "Unit test AST normalization" (/Users/mio/work/montage/test/unit/dsl_ast_normalization_test.exs)
-Task: "Unit test compiler primitives" (/Users/mio/work/montage/test/unit/dsl_compiler_filtergraph_primitives_test.exs)
+Task: "Unit test compiler primitives" (/Users/mio/work/montage/test/unit/dsl_compiler_primitives_test.exs)
 Task: "Unit test compiler ticker" (/Users/mio/work/montage/test/unit/dsl_compiler_ticker_test.exs)
 Task: "Integration test financial_tv renders" (/Users/mio/work/montage/test/integration/financial_tv_example_renders_test.exs)
 
@@ -100,6 +100,6 @@ Task: "Update examples index" (/Users/mio/work/montage/examples/README.md)
 - [ ] Tests precede implementation and initially fail
 - [ ] Parallel tasks do not modify the same file
 - [ ] Each task specifies absolute path
-- [ ] Compiler supports: color, drawbox, drawtext, overlay, simple fades/slides, ticker marquee
-- [ ] MP4 output playable by standard players
+- [ ] Compiler supports: background, rectangles, text, overlay, simple fades/slides, ticker marquee
+- [ ] Output playable by standard players (MP4) or valid image sequence
 ```
