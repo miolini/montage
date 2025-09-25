@@ -458,17 +458,18 @@ defmodule Montage.Render.OfflineRenderer do
               end_s = (ins[:at] + ins[:dur]) / fps
               items = Enum.join(ins[:items] || [], "   •   ") |> String.upcase()
               txt = escape_drawtext(items)
-              color = ffmpeg_color("#f2f2f2")
+              color = ffmpeg_color(ins[:color] || "#f2f2f2")
               size = 28
               y = ins[:y] || 0
               speed = ins[:speed_px_s] || 240
               x_off = ins[:x_offset] || 0
               x_expr = to_string(x_off) <> "+w-mod(t*" <> to_string(speed) <> "\\,w+text_w)"
               label = "[v" <> Integer.to_string(idx) <> "]"
+              box_part = if ins[:box], do: ":box=1:boxcolor=black@0.6:boxborderw=6", else: ""
               filter =
                 prev <> "drawtext=" <> font_opt <> ":text='" <> txt <> "':fontsize=" <> to_string(size) <>
-                ":fontcolor=" <> color <> ":x=" <> x_expr <> ":y=" <> to_string(y) <>
-                ":box=1:boxcolor=black@0.6:boxborderw=6:shadowcolor=black:shadowx=2:shadowy=2" <>
+                ":fontcolor=" <> color <> ":x=" <> x_expr <> ":y=" <> to_string(y) <> box_part <>
+                ":shadowcolor=black:shadowx=2:shadowy=2" <>
                 ":enable='between(t," <> :erlang.float_to_binary(start_s, decimals: 3) <> "," <> :erlang.float_to_binary(end_s, decimals: 3) <> ")'" <> label
               {acc <> (if acc != "", do: ";", else: "") <> filter, label, idx + 1}
             else

@@ -78,7 +78,23 @@ defmodule Montage.DSL.Compiler do
   defp compile_item(%{type: :ticker} = tk, at, dur, fps, {w, _h}) do
     speed = tk.speed_px_s
     x_offset = tk[:x_offset] || tk[:offset_px] || 0
-    [%{type: :animated_text, mode: :ticker, y: tk.y, height: tk.height, speed_px_s: speed, width: w, items: tk.items, x_offset: x_offset, at: at, dur: dur, fps: fps}]
+    color = tk[:color]
+    box = tk[:box]
+    [%{
+      type: :animated_text,
+      mode: :ticker,
+      y: tk.y,
+      height: tk.height,
+      speed_px_s: speed,
+      width: w,
+      items: tk.items,
+      x_offset: x_offset,
+      color: color,
+      box: box,
+      at: at,
+      dur: dur,
+      fps: fps
+    }]
   end
 
   defp compile_item(%{type: :animate} = a, at, dur, fps, size) do

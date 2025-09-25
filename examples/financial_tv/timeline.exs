@@ -89,7 +89,7 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: 60 do
         rect(x: 0, y: 840, w: 1920, h: 78, color: "#0a0a0a"),
         rect(x: 12, y: 846, w: 280, h: 64, color: palette.badge_orange),
         text(x: 150, y: 884, text: "Bloomberg <HD>", font: font, size: 28, color: palette.light, align: :center, shadow: true),
-        ticker(y: 880, height: 26, speed_px_s: 320, items: stock_ticker, x_offset: 320),
+        ticker(y: 880, height: 26, speed_px_s: 320, items: stock_ticker, x_offset: 320, color: "#ffffff", box: true),
 
         # Index cards row
         rect(x: 104, y: 916, w: 220, h: index_card_h, color: "#0c5b20"),
@@ -111,8 +111,8 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: 60 do
         text(x: 87, y: 1044, text: "2 JUN", font: font, size: 20, color: palette.light, align: :center),
         text(x: 190, y: 1036, text: lower_headline, font: font, size: 30, color: "#000000", align: :left),
 
-        # Lower news ticker just inside white bar (animated)
-        ticker(y: 1006, height: 26, speed_px_s: 260, items: news_ticker, x_offset: 190)
+        # Lower news ticker (black text, transparent)
+        ticker(y: 1006, height: 26, speed_px_s: 260, items: news_ticker, x_offset: 190, color: "#000000", box: false)
       ]
     end
   ]
