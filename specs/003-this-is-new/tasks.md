@@ -2,7 +2,6 @@
 
 **Input**: Design documents from `/specs/003-this-is-new/`
 **Prerequisites**: plan.md (required). Optional: research.md, data-model.md, contracts/ (not present)
-**Notes**: Always write real fully working code without stubs
 
 ## Execution Flow (main)
 ```
@@ -53,7 +52,7 @@
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
 - [x] T017 Implement template catalog and selection: `/Users/mio/work/montage/lib/montage/project/template_catalog.ex` with listing/describe.
 - [x] T018 Implement CLI project generator (no templates yet): `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex` invoking template catalog.
-- [ ] T019 Implement timeline domain models: `/Users/mio/work/montage/lib/montage/timeline/{timeline.ex,scene.ex,track.ex,transition.ex,overlay.ex}`.
+- [x] T019 Implement timeline domain models: `/Users/mio/work/montage/lib/montage/timeline/{timeline.ex,scene.ex,track.ex,transition.ex,overlay.ex}`.
 - [ ] T020 Implement timeline validator with actionable errors: `/Users/mio/work/montage/lib/montage/timeline/validator.ex`.
 - [ ] T021 Implement deterministic frame evaluation API: `/Users/mio/work/montage/lib/montage/timeline/evaluator.ex`.
 - [ ] T022 Implement offline renderer (frame loop, asset IO, retries): `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`.
