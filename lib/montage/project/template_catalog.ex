@@ -38,12 +38,18 @@ defmodule Montage.Project.TemplateCatalog do
     path = Path.join(@examples_dir, id)
 
     if File.dir?(path) do
-      description =
+      readme_line =
         path
         |> Path.join("README.md")
         |> read_first_line()
 
-      %{id: id, path: path, description: description}
+      desc =
+        case File.exists?(Path.join(path, "timeline.exs")) do
+          true -> String.trim(readme_line <> " — includes timeline.exs")
+          false -> readme_line
+        end
+
+      %{id: id, path: path, description: desc}
     else
       {:error, :not_found}
     end
