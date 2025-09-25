@@ -37,7 +37,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/test/unit/dsl_compiler_filtergraph_primitives_test.exs`
 - [x] T004 [P] Unit test for compiler ticker/marquee animation (scrolling + loop):
   - `/Users/mio/work/montage/test/unit/dsl_compiler_ticker_test.exs`
-- [ ] T005 [P] Integration test: render Financial TV example (60s, 1920x1080@60fps) → valid MP4 at tmp path; skip if ffmpeg not found:
+- [x] T005 [P] Integration test: render Financial TV example (60s, 1920x1080@60fps) → valid MP4 at tmp path; skip if ffmpeg not found:
   - `/Users/mio/work/montage/test/integration/financial_tv_example_renders_test.exs`
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
@@ -101,5 +101,5 @@ Task: "Update examples index" (/Users/mio/work/montage/examples/README.md)
 - [ ] Parallel tasks do not modify the same file
 - [ ] Each task specifies absolute path
 - [ ] Compiler supports: color, drawbox, drawtext, overlay, simple fades/slides, ticker marquee
-- [ ] MP4 output playable by standard players; skip integration if ffmpeg missing
+- [ ] MP4 output playable by standard players
 ```
