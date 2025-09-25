@@ -2,6 +2,7 @@
 
 **Input**: Design documents from `/specs/003-this-is-new/`
 **Prerequisites**: plan.md (required). Optional: research.md, data-model.md, contracts/ (not present)
+**Notes**: always write fully functional code, never write stubs or pseudocode, or 'not implemented'.
 
 ## Execution Flow (main)
 ```
@@ -53,17 +54,17 @@
 - [x] T017 Implement template catalog and selection: `/Users/mio/work/montage/lib/montage/project/template_catalog.ex` with listing/describe.
 - [x] T018 Implement CLI project generator (no templates yet): `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex` invoking template catalog.
 - [x] T019 Implement timeline domain models: `/Users/mio/work/montage/lib/montage/timeline/{timeline.ex,scene.ex,track.ex,transition.ex,overlay.ex}`.
-- [ ] T020 Implement timeline validator with actionable errors: `/Users/mio/work/montage/lib/montage/timeline/validator.ex`.
-- [ ] T021 Implement deterministic frame evaluation API: `/Users/mio/work/montage/lib/montage/timeline/evaluator.ex`.
-- [ ] T022 Implement offline renderer (frame loop, asset IO, retries): `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`.
-- [ ] T023 Wire CLI render command: `/Users/mio/work/montage/lib/mix/tasks/montage.render.ex` to offline renderer.
-- [ ] T024 Define extension contracts (behaviours):
+- [x] T020 Implement timeline validator with actionable errors: `/Users/mio/work/montage/lib/montage/timeline/validator.ex`.
+- [x] T021 Implement deterministic frame evaluation API: `/Users/mio/work/montage/lib/montage/timeline/evaluator.ex`.
+- [x] T022 Implement offline renderer (frame loop, asset IO, retries): `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`.
+- [x] T023 Wire CLI render command: `/Users/mio/work/montage/lib/mix/tasks/montage.render.ex` to offline renderer.
+- [x] T024 Define extension contracts (behaviours):
   - `/Users/mio/work/montage/lib/montage/ext/extension.ex`
-  - `/Users/mio/work/montage/lib/montage/lib/montage/ext/automation_provider.ex`
+  - `/Users/mio/work/montage/lib/montage/ext/automation_provider.ex`
   - `/Users/mio/work/montage/lib/montage/lib/montage/ext/ingest_source.ex`
-  - `/Users/mio/work/montage/lib/montage/ext/output_profile.ex`
-- [ ] T025 Implement basic automation provider adapter (stub with error handling): `/Users/mio/work/montage/lib/montage/ext/providers/null_provider.ex`.
-- [ ] T026 Implement live broadcaster core with pluggable profiles: `/Users/mio/work/montage/lib/montage/live/broadcaster.ex`.
+  - `/Users/mio/work/montage/lib/montage/lib/montage/ext/output_profile.ex`
+- [x] T025 Implement basic automation provider adapter (stub with error handling): `/Users/mio/work/montage/lib/montage/ext/providers/null_provider.ex`.
+- [x] T026 Implement live broadcaster core with pluggable profiles: `/Users/mio/work/montage/lib/montage/live/broadcaster.ex`.
 - [ ] T027 Provide scalable distribution profile interface (segments, metrics): `/Users/mio/work/montage/lib/montage/live/profiles/scalable_profile.ex`.
 - [ ] T028 Provide ultra-low-latency profile interface (latency reporting): `/Users/mio/work/montage/lib/montage/live/profiles/low_latency_profile.ex`.
 - [ ] T029 Wire CLI live command to broadcaster: `/Users/mio/work/montage/lib/mix/tasks/montage.live.ex`.

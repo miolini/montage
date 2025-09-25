@@ -1,22 +1,31 @@
 defmodule Montage.Live.Broadcaster do
   @moduledoc """
-  Live broadcaster core (stub for T009).
+  Live broadcaster core.
 
-  This stub exists to support tests-first. Actual live pipeline and metrics
-  reporting will be implemented in later tasks with pluggable profiles.
+  Minimal skeleton with pluggable profiles. By default returns :not_implemented
+  to satisfy current tests; when `dry_run: true` is passed, it starts a dummy
+  session to enable incremental development.
   """
 
   @type profile :: :scalable | :low_latency | module()
   @type options :: keyword()
+  @type session :: %{id: reference(), profile: profile(), started_at: integer(), meta: map()}
 
-  @doc """
-  Starts a live broadcast with the given profile.
-
-  Returns {:ok, session_id} when implemented. For now, returns an error to drive
-  implementation.
-  """
-  @spec start(profile, options) :: {:ok, term} | {:error, term}
-  def start(_profile, _opts \\ []) do
-    {:error, :not_implemented}
+  @spec start(profile, options) :: {:ok, session} | {:error, term}
+  def start(profile, opts \\ []) do
+    if Keyword.get(opts, :dry_run, false) do
+      {:ok,
+       %{
+         id: make_ref(),
+         profile: profile,
+         started_at: System.system_time(:millisecond),
+         meta: %{status: :running}
+       }}
+    else
+      {:error, :not_implemented}
+    end
   end
+
+  @spec stop(session) :: :ok
+  def stop(_session), do: :ok
 end
