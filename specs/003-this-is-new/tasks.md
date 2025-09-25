@@ -2,6 +2,7 @@
 
 **Input**: Design documents from `/specs/003-this-is-new/`
 **Prerequisites**: plan.md (required). Optional: research.md, data-model.md, contracts/ (not present)
+**Notes**: Always write real fully working code without stubs
 
 ## Execution Flow (main)
 ```
