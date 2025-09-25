@@ -3,6 +3,7 @@
 This folder contains example templates you can use with `mix montage.new`.
 
 - `basic/` — minimal project scaffold with a simple `timeline.exs` and placeholder assets.
+- `financial_tv/` — a 60s 1080p@60 DSL-driven financial TV composition with headline bar, infographic, and bottom ticker. See `examples/financial_tv/README.md`.
 
 ## Quickstart (Local)
 

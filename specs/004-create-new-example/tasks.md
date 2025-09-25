@@ -57,7 +57,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
 - [x] T012 Add example README with run instructions (mix task and output validation):
   - `/Users/mio/work/montage/examples/financial_tv/README.md`
-- [ ] T013 Update examples index to list new example:
+- [x] T013 Update examples index to list new example:
   - `/Users/mio/work/montage/examples/README.md`
 
 ## Phase 3.5: Polish
