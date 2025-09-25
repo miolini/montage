@@ -2,3 +2,4 @@ _build
 *.ppm
 *.mp4
 deps
+tmp
