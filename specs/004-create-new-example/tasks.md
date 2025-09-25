@@ -41,9 +41,9 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/test/integration/financial_tv_example_renders_test.exs`
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
-- [ ] T006 [P] Implement AST structs and types for timeline/scene/layer/text/rect/ticker/animate:
+- [x] T006 [P] Implement AST structs and types for timeline/scene/layer/text/rect/ticker/animate:
   - `/Users/mio/work/montage/lib/montage/dsl/ast.ex` (module `Montage.DSL.AST` with nested structs)
-- [ ] T007 Implement DSL macros `Montage.DSL` providing: `timeline/2`, `scene/2`, `layer/2`, `text/2`, `rect/2`, `ticker/2`, `animate/2`:
+- [x] T007 Implement DSL macros `Montage.DSL` providing: `timeline/2`, `scene/2`, `layer/2`, `text/2`, `rect/2`, `ticker/2`, `animate/2`:
   - `/Users/mio/work/montage/lib/montage/dsl.ex`
 - [ ] T008 Implement compiler translating AST → 2D drawing instructions/scene graph (background, rectangles, text, overlay; simple fades/slides; ticker marquee):
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
@@ -102,4 +102,3 @@ Task: "Update examples index" (/Users/mio/work/montage/examples/README.md)
 - [ ] Each task specifies absolute path
 - [ ] Compiler supports: background, rectangles, text, overlay, simple fades/slides, ticker marquee
 - [ ] Output playable by standard players (MP4) or valid image sequence
-```
