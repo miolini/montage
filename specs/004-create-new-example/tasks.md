@@ -53,7 +53,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/examples/financial_tv/timeline.exs`
 
 ## Phase 3.4: Integration
-- [ ] T011 [P] Font configuration: compiler should use env `MONTAGE_FONT_FILE` if set, else fallback `Helvetica` and document warning:
+- [x] T011 [P] Font configuration: compiler should use env `MONTAGE_FONT_FILE` if set, else fallback `Helvetica` and document warning:
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
 - [ ] T012 Add example README with run instructions (mix task and output validation):
   - `/Users/mio/work/montage/examples/financial_tv/README.md`

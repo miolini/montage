@@ -3,6 +3,8 @@ defmodule Montage.DSL.Compiler do
   Compiler from Montage.DSL AST maps to 2D drawing instruction lists.
   """
 
+  require Logger
+
   @type instruction :: map()
 
   @spec compile(map()) :: %{instructions: [instruction()], fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
@@ -45,7 +47,8 @@ defmodule Montage.DSL.Compiler do
   end
 
   defp compile_item(%{type: :text} = t, at, dur, _fps, _size) do
-    [%{type: :text, x: t.x, y: t.y, text: t.text, font: t.font, size: t.size, color: t.color, at: at, dur: dur}]
+    font = resolve_font(t[:font])
+    [%{type: :text, x: t.x, y: t.y, text: t.text, font: font, size: t.size, color: t.color, at: at, dur: dur}]
   end
 
   defp compile_item(%{type: :ticker} = tk, at, dur, fps, {w, _h}) do
@@ -62,4 +65,16 @@ defmodule Montage.DSL.Compiler do
   defp compile_item(other, _at, _dur, _fps, _size) do
     [%{type: :unknown, node: other}]
   end
+
+  defp resolve_font(nil), do: resolve_font(:default)
+  defp resolve_font(:default) do
+    case System.get_env("MONTAGE_FONT_FILE") do
+      nil ->
+        Logger.warning("MONTAGE_FONT_FILE not set; falling back to Helvetica")
+        "Helvetica"
+      path when is_binary(path) and path != "" -> path
+    end
+  end
+
+  defp resolve_font(font), do: font
 end
