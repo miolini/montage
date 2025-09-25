@@ -45,7 +45,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/lib/montage/dsl/ast.ex` (module `Montage.DSL.AST` with nested structs)
 - [x] T007 Implement DSL macros `Montage.DSL` providing: `timeline/2`, `scene/2`, `layer/2`, `text/2`, `rect/2`, `ticker/2`, `animate/2`:
   - `/Users/mio/work/montage/lib/montage/dsl.ex`
-- [ ] T008 Implement compiler translating AST → 2D drawing instructions/scene graph (background, rectangles, text, overlay; simple fades/slides; ticker marquee):
+- [x] T008 Implement compiler translating AST → 2D drawing instructions/scene graph (background, rectangles, text, overlay; simple fades/slides; ticker marquee):
   - `/Users/mio/work/montage/lib/montage/dsl/compiler.ex`
 - [ ] T009 Extend OfflineRenderer to accept compiled DSL plans and render via 2D backend (e.g., Vix/libvips or ExCairo) producing MP4 or image sequence:
   - `/Users/mio/work/montage/lib/montage/render/offline_renderer.ex`

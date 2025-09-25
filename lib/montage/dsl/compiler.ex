@@ -21,9 +21,17 @@ defmodule Montage.DSL.Compiler do
     at = scene[:at_frame] || round((scene[:at_s] || 0) * fps)
     dur = scene[:duration_frames] || round((scene[:duration_s] || 0) * fps)
 
-    (scene[:layers] || [])
-    |> List.wrap()
-    |> Enum.flat_map(&compile_layer(&1, at, dur, fps, size))
+    base_instr =
+      (scene[:layers] || [])
+      |> List.wrap()
+      |> Enum.flat_map(&compile_layer(&1, at, dur, fps, size))
+
+    # Emit a composition marker when there are multiple draw items to indicate overlay order
+    if length(base_instr) > 1 do
+      base_instr ++ [%{type: :compose, at: at, dur: dur}]
+    else
+      base_instr
+    end
   end
 
   defp compile_layer(%{type: :layer, items: items}, at, dur, fps, size) do
