@@ -31,7 +31,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/examples/financial_tv/`
 
 ## Phase 3.2: Tests First (MUST FAIL before 3.3)
-- [ ] T002 [P] Unit test for DSL AST normalization and timebase handling (frames/sec):
+- [x] T002 [P] Unit test for DSL AST normalization and timebase handling (frames/sec):
   - `/Users/mio/work/montage/test/unit/dsl_ast_normalization_test.exs`
 - [ ] T003 [P] Unit test for compiler: background + rect + text → expected `-filter_complex` string fragments:
   - `/Users/mio/work/montage/test/unit/dsl_compiler_filtergraph_primitives_test.exs`
