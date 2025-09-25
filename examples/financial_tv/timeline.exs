@@ -24,7 +24,9 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: 60 do
     scene(at_s: 0, duration_s: 2) do
       [
         rect(x: 0, y: 0, w: 1920, h: 1080, color: "black"),
-        text(x: 960, y: 540, text: "MONTAGE • FINANCIAL TV", font: font, size: 72, color: "white", align: :center)
+        # Temporary logo block to avoid full-black while text renderer is pending
+        rect(x: 560, y: 490, w: 800, h: 100, color: "white"),
+        text(x: 960, y: 540, text: "MONTAGE • FINANCIAL TV", font: font, size: 72, color: "black", align: :center)
       ]
     end,
 

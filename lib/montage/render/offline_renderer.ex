@@ -142,7 +142,7 @@ defmodule Montage.Render.OfflineRenderer do
           rects
           |> Enum.filter(fn r -> y >= r.y0 and y < r.y1 end)
           |> Enum.map(fn r -> {r.x0, r.x1, r.rgb} end)
-          |> Enum.sort_by(fn {x0, _x1, _} -> x0 end)
+          # keep original draw order (later items overlay earlier ones)
 
         row = build_row(width, base_rgb, segments)
         :ok = IO.binwrite(io, row)
@@ -155,27 +155,63 @@ defmodule Montage.Render.OfflineRenderer do
   end
 
   defp build_row(width, {br, bg, bb}, segments) do
-    base_pixel = <<br, bg, bb>>
+    # Start with a single span covering the row, then overlay each segment in order
+    spans = [{0, width, {br, bg, bb}}]
+    spans = Enum.reduce(segments, spans, &overlay_span/2)
 
-    {iodata, last_x} =
-      Enum.reduce(segments, {[], 0}, fn {x0, x1, {r, g, b}}, {acc, lx} ->
-        x0 = max(lx, x0)
-        x1 = max(x0, x1)
-        gap = x0 - lx
-        segw = x1 - x0
-        acc =
-          if gap > 0 do
-            [acc, :binary.copy(base_pixel, gap)]
-          else
-            acc
-          end
-        seg = :binary.copy(<<r, g, b>>, segw)
-        {[acc, seg], x1}
+    # Turn spans into binary row
+    Enum.reduce(spans, [], fn {x0, x1, {r, g, b}}, acc ->
+      segw = max(x1 - x0, 0)
+      if segw > 0 do
+        [acc, :binary.copy(<<r, g, b>>, segw)]
+      else
+        acc
+      end
+    end)
+    |> IO.iodata_to_binary()
+  end
+
+  defp overlay_span({sx0, sx1, srgb} = seg, spans) do
+    # Insert seg over existing spans, splitting overlaps
+    {acc, inserted} =
+      Enum.reduce(spans, {[], false}, fn {x0, x1, rgb}, {acc, inserted} ->
+        cond do
+          x1 <= sx0 or x0 >= sx1 ->
+            {[{x0, x1, rgb} | acc], inserted}
+
+          true ->
+            left = if x0 < sx0, do: [{x0, min(x1, sx0), rgb}], else: []
+            right = if x1 > sx1, do: [{max(x0, sx1), x1, rgb}], else: []
+            {[right ++ [{sx0, sx1, srgb}] ++ left | acc], true}
+        end
       end)
 
-    tail = width - last_x
-    iodata = if tail > 0, do: [iodata, :binary.copy(base_pixel, tail)], else: iodata
-    IO.iodata_to_binary(iodata)
+    # If seg did not overlap any, append it
+    spans = Enum.reverse(acc)
+    if inserted do
+      # Merge adjacent spans with same color to keep list small
+      merge_adjacent_spans(spans)
+    else
+      merge_adjacent_spans(insert_span(spans, {sx0, sx1, srgb}))
+    end
+  end
+
+  defp insert_span(spans, {sx0, sx1, srgb}) do
+    # Insert keeping order by x0
+    {left, right} = Enum.split_while(spans, fn {x0, _x1, _} -> x0 < sx0 end)
+    left ++ [{sx0, sx1, srgb}] ++ right
+  end
+
+  defp merge_adjacent_spans([]), do: []
+  defp merge_adjacent_spans([s]), do: [s]
+  defp merge_adjacent_spans([a, b | rest]) do
+    case {a, b} do
+      {{x0, x1, rgb}, {x1b, x2, rgb}} when x1 == x1b ->
+        merge_adjacent_spans([{x0, x2, rgb} | rest])
+
+      _ ->
+        [a | merge_adjacent_spans([b | rest])]
+    end
   end
 
   defp encode_frames_to_mp4(dir, fps, output_path) do

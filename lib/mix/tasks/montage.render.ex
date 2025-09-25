@@ -36,13 +36,14 @@ defmodule Mix.Tasks.Montage.Render do
           max_frames: :integer,
           retries: :integer,
           simulate: :string,
-          resume: :boolean
+          resume: :boolean,
+          open: :boolean
         ],
         aliases: [r: :retries]
       )
 
-    output_path = List.first(positional) || "tmp/output.mp4"
-    dsl_path = opts[:dsl] || "timeline.exs"
+    output_path = List.first(positional) || "tmp/financial_tv.mp4"
+    dsl_path = opts[:dsl] || "examples/financial_tv/timeline.exs"
 
     ensure_backend!(opts[:backend])
 
@@ -57,12 +58,18 @@ defmodule Mix.Tasks.Montage.Render do
     resume = opts[:resume] || false
     retries = opts[:retries] || 0
 
-    render_opts = Keyword.merge([], [retries: retries, resume: resume])
+    max_frames = opts[:max_frames] || 300
+    if max_frames < 121 do
+      Mix.shell().info([:yellow, "Note: only ", to_string(max_frames), " frames; opening sting covers first 120 frames."])
+    end
+
+    render_opts = [retries: retries, resume: resume, max_frames: max_frames]
     render_opts = if sim_opt, do: Keyword.put(render_opts, :simulate, sim_opt), else: render_opts
-    render_opts = if opts[:max_frames], do: Keyword.put(render_opts, :max_frames, opts[:max_frames]), else: render_opts
 
     case OfflineRenderer.render(plan, output_path, render_opts) do
-      {:ok, path} -> Mix.shell().info([:green, "Rendered: ", path])
+      {:ok, path} ->
+        Mix.shell().info([:green, "Rendered: ", path])
+        if (opts[:open] || false) and System.find_executable("open"), do: System.cmd("open", [path])
       {:error, reason} -> Mix.raise("Render failed: #{inspect(reason)}")
     end
   end
