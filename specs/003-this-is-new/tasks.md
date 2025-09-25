@@ -51,7 +51,7 @@
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
 - [x] T017 Implement template catalog and selection: `/Users/mio/work/montage/lib/montage/project/template_catalog.ex` with listing/describe.
-- [ ] T018 Implement CLI project generator (no templates yet): `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex` invoking template catalog.
+- [x] T018 Implement CLI project generator (no templates yet): `/Users/mio/work/montage/lib/mix/tasks/montage.new.ex` invoking template catalog.
 - [ ] T019 Implement timeline domain models: `/Users/mio/work/montage/lib/montage/timeline/{timeline.ex,scene.ex,track.ex,transition.ex,overlay.ex}`.
 - [ ] T020 Implement timeline validator with actionable errors: `/Users/mio/work/montage/lib/montage/timeline/validator.ex`.
 - [ ] T021 Implement deterministic frame evaluation API: `/Users/mio/work/montage/lib/montage/timeline/evaluator.ex`.
