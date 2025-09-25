@@ -7,10 +7,17 @@ defmodule Montage.DSL.Compiler do
 
   @type instruction :: map()
 
-  @spec compile(map()) :: %{instructions: [instruction()], fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
+  @spec compile(map()) :: %{instructions: [instruction()], fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer() | :infinity}
   def compile(%{type: :timeline, fps: fps} = tl) do
     size = {tl[:width] || 1920, tl[:height] || 1080}
-    duration_frames = tl[:duration_frames] || round((tl[:duration_s] || 0) * fps)
+    duration_frames =
+      cond do
+        tl[:duration_frames] == :infinity -> :infinity
+        tl[:duration_s] == :infinity -> :infinity
+        is_integer(tl[:duration_frames]) -> tl[:duration_frames]
+        is_number(tl[:duration_s]) -> round(tl[:duration_s] * fps)
+        true -> :infinity
+      end
 
     instructions =
       (tl[:scenes] || [])
@@ -21,7 +28,14 @@ defmodule Montage.DSL.Compiler do
 
   defp compile_scene(%{type: :scene} = scene, fps, size) do
     at = scene[:at_frame] || round((scene[:at_s] || 0) * fps)
-    dur = scene[:duration_frames] || round((scene[:duration_s] || 0) * fps)
+    dur =
+      cond do
+        scene[:duration_frames] == :infinity -> :infinity
+        scene[:duration_s] == :infinity -> :infinity
+        is_integer(scene[:duration_frames]) -> scene[:duration_frames]
+        is_number(scene[:duration_s]) -> round(scene[:duration_s] * fps)
+        true -> :infinity
+      end
 
     base_instr =
       (scene[:layers] || [])

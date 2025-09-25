@@ -40,16 +40,12 @@ palette = %{
 left_margin = 60
 right_rail_x = 1470
 right_rail_w = 400
-bottom_bar_h = 78
-index_card_h = 84
 
-# 60s at 1080p60
-timeline fps: 60, width: 1920, height: 1080, duration_s: 60 do
+# Live timeline (unbounded)
+timeline fps: 60, width: 1920, height: 1080, duration_s: :infinity do
   [
-    # Main program scene (58s)
-    scene(at_s: 2, duration_s: 58) do
+    scene(at_s: 0, duration_s: :infinity) do
       [
-        # Background
         rect(x: 0, y: 0, w: 1920, h: 1080, color: palette.bg),
 
         # Right rail
@@ -85,33 +81,21 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: 60 do
         rect(x: left_margin - 40, y: 360, w: 80, h: 100, color: palette.badge_orange),
         text(x: left_margin, y: 520, text: presenters, font: font, size: 56, color: palette.light, align: :left, shadow: true),
 
-        # Black band + orange badge
+        # Black band + orange badge (upper ticker)
         rect(x: 0, y: 840, w: 1920, h: 78, color: "#0a0a0a"),
         rect(x: 12, y: 846, w: 280, h: 64, color: palette.badge_orange),
         text(x: 150, y: 884, text: "Bloomberg <HD>", font: font, size: 28, color: palette.light, align: :center, shadow: true),
         ticker(y: 880, height: 26, speed_px_s: 320, items: stock_ticker, x_offset: 320, color: "#ffffff", box: true),
-
-        # Index cards row
-        rect(x: 104, y: 916, w: 220, h: index_card_h, color: "#0c5b20"),
-        text(x: 214, y: 952, text: "NAS 2115.53 ▲1.14%", font: font, size: 22, color: palette.light, align: :center),
-        rect(x: 348, y: 916, w: 220, h: index_card_h, color: "#0c5b20"),
-        text(x: 458, y: 952, text: "AMEX 2117.37 ▲0.56%", font: font, size: 22, color: palette.light, align: :center),
-        rect(x: 592, y: 916, w: 220, h: index_card_h, color: "#8b2212"),
-        text(x: 702, y: 952, text: "10-YR 2.80 ▼0.01", font: font, size: 22, color: palette.light, align: :center),
-        rect(x: 836, y: 916, w: 220, h: index_card_h, color: "#0c5b20"),
-        text(x: 946, y: 952, text: "2-YR 0.45 ▲0.06", font: font, size: 22, color: palette.light, align: :center),
-        rect(x: 1080, y: 916, w: 220, h: index_card_h, color: "#0c5b20"),
-        text(x: 1190, y: 952, text: "VIX 17.97 ▲2.04%", font: font, size: 22, color: palette.light, align: :center),
 
         # White lower-third
         rect(x: 0, y: 984, w: 1920, h: 96, color: "#ffffff"),
         rect(x: 0, y: 980, w: 1920, h: 4, color: palette.accent),
         rect(x: 12, y: 996, w: 150, h: 72, color: "#0b4f7a"),
         text(x: 87, y: 1018, text: "8:48 ET", font: font, size: 22, color: palette.light, align: :center),
-        text(x: 87, y: 1044, text: "2 JUN", font: font, size: 20, color: palette.light, align: :center),
+        text(x: 87, y: 1044, text: "LIVE", font: font, size: 20, color: palette.light, align: :center),
         text(x: 190, y: 1036, text: lower_headline, font: font, size: 30, color: "#000000", align: :left),
 
-        # Lower news ticker (black text, transparent)
+        # Lower news ticker (animated)
         ticker(y: 1006, height: 26, speed_px_s: 260, items: news_ticker, x_offset: 190, color: "#000000", box: false)
       ]
     end

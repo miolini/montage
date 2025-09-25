@@ -8,9 +8,12 @@ defmodule Montage.Render.OfflineRenderer do
   - Supports resume: true to proceed after a simulated failure
   - Renders via a simple 2D backend when a compiled plan is provided
     (currently supports :image_sequence backend writing PPM frames)
+  - Live mode: continuous frame rendering to an image-sequence directory until interrupted or for N seconds
   - When output_path ends with .mp4 and encoder available, encodes frames to MP4 automatically
   - Retries according to :retries option (default 0)
   - Options: max_frames: limit number of frames rendered/encoded (for smoke tests)
+           :live true | false
+           :seconds float() (live duration, optional)
   """
 
   import Bitwise
@@ -65,7 +68,7 @@ defmodule Montage.Render.OfflineRenderer do
   defp glyph_bmp(?%), do: [0b10001,0b00010,0b00100,0b01000,0b10000,0,0]
   defp glyph_bmp(_), do: List.duplicate(0, @font_h)
 
-  @type plan :: %{instructions: list(), fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer()}
+  @type plan :: %{instructions: list(), fps: pos_integer(), size: {pos_integer(), pos_integer()}, duration_frames: non_neg_integer() | :infinity}
   @type timeline :: map()
   @type path :: Path.t()
 
@@ -113,9 +116,11 @@ defmodule Montage.Render.OfflineRenderer do
   # Render dispatcher
   defp do_render(output_path, %{instructions: _} = plan, opts) do
     backend = Application.get_env(:montage, :drawing_backend, :none)
+    live? = Keyword.get(opts, :live, false)
 
-    case backend do
-      :image_sequence ->
+    case {backend, live?} do
+      {:image_sequence, true} -> render_image_sequence_live(output_path, plan, opts)
+      {:image_sequence, false} ->
         with {:ok, dir} <- render_image_sequence(output_path, plan, opts) do
           case Path.extname(output_path) do
             ".mp4" -> encode_frames_to_mp4(dir, plan, output_path)
@@ -123,20 +128,83 @@ defmodule Montage.Render.OfflineRenderer do
           end
         end
 
-      :none -> {:error, :backend_unconfigured}
-      other -> {:error, {:unsupported_backend, other}}
+      {:none, _} -> {:error, :backend_unconfigured}
+      {other, _} -> {:error, {:unsupported_backend, other}}
     end
   end
 
-  # Legacy, not yet supported
-  defp do_render(_output_path, %{tracks: _}, _opts) do
-    {:error, :not_implemented}
+  # Live: write frames continuously (or for seconds) into a directory. Blocks until complete or interrupted.
+  defp render_image_sequence_live(output_path, %{fps: fps, size: {w, h}} = plan, opts) do
+    seconds = Keyword.get(opts, :seconds, nil)
+    dir =
+      case Path.extname(output_path) do
+        ".mp4" -> output_path <> ".frames"
+        _ -> output_path
+      end
+
+    File.rm_rf(dir)
+    File.mkdir_p!(dir)
+
+    instructions = Map.get(plan, :instructions, [])
+
+    start_ms = System.monotonic_time(:millisecond)
+    frame_period_ms = max(1, trunc(1000 / max(fps, 1)))
+    target_ms_for = fn i -> start_ms + i * frame_period_ms end
+
+    loop = fn loop, i ->
+      elapsed_s = (System.monotonic_time(:millisecond) - start_ms) / 1000
+      if is_number(seconds) and elapsed_s >= seconds do
+        {:ok, dir}
+      else
+        filename = Path.join(dir, :io_lib.format("frame_~6..0B.ppm", [i]) |> IO.iodata_to_binary())
+        rects = rects_for(instructions, i, fps, w, h)
+        texts = texts_for(instructions, i)
+        tickers = tickers_for(instructions, i, fps, w)
+        base_rgb = {0, 0, 0}
+        :ok = write_ppm_frame_with_text(filename, w, h, base_rgb, rects, texts, tickers, i, fps)
+
+        now = System.monotonic_time(:millisecond)
+        sleep_ms = max(0, target_ms_for.(i + 1) - now)
+        if sleep_ms > 0, do: :timer.sleep(sleep_ms)
+        loop.(loop, i + 1)
+      end
+    end
+
+    loop.(loop, 0)
+  end
+
+  # Helper: visibility at frame i with support for :infinity durations
+  defp visible_at_frame?(ins, i) do
+    at = ins[:at] || 0
+    dur = ins[:dur]
+    cond do
+      is_integer(dur) -> i >= at and i < at + dur
+      dur == :infinity -> i >= at
+      true -> i >= at
+    end
+  end
+
+  defp rects_for(instructions, i, _fps, w, h) do
+    instructions
+    |> Enum.filter(fn ins -> ins[:type] == :rect and visible_at_frame?(ins, i) end)
+    |> Enum.map(&normalize_rect(&1, w, h))
+    |> Enum.reject(&is_nil/1)
+  end
+
+  defp texts_for(instructions, i) do
+    instructions
+    |> Enum.filter(fn ins -> ins[:type] == :text and visible_at_frame?(ins, i) end)
+  end
+
+  defp tickers_for(instructions, i, _fps, _w) do
+    instructions
+    |> Enum.filter(fn ins -> ins[:type] == :animated_text and ins[:mode] == :ticker and visible_at_frame?(ins, i) end)
   end
 
   # Write PPM image sequence frames to a directory derived from output_path.
   defp render_image_sequence(output_path, %{fps: fps, size: {w, h}, duration_frames: frames} = plan, opts) do
-    frames_cap = Keyword.get(opts, :max_frames, frames)
-    frames = max(min(frames, frames_cap), 1)
+    frames_cap = Keyword.get(opts, :max_frames, if(frames == :infinity, do: fps * 10, else: frames))
+    frames = if frames == :infinity, do: frames_cap, else: max(min(frames, frames_cap), 1)
     dir =
       case Path.extname(output_path) do
         ".mp4" -> output_path <> ".frames"
@@ -154,14 +222,14 @@ defmodule Montage.Render.OfflineRenderer do
 
       rects =
         instructions
-        |> Enum.filter(fn ins -> ins[:type] == :rect and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+        |> Enum.filter(fn ins -> ins[:type] == :rect and visible_at_frame?(ins, i) end)
         |> Enum.map(&normalize_rect(&1, w, h))
         |> Enum.reject(&is_nil/1)
 
       texts =
         if preview_text do
           instructions
-          |> Enum.filter(fn ins -> ins[:type] == :text and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+          |> Enum.filter(fn ins -> ins[:type] == :text and visible_at_frame?(ins, i) end)
         else
           []
         end
@@ -169,7 +237,7 @@ defmodule Montage.Render.OfflineRenderer do
       tickers =
         if preview_text do
           instructions
-          |> Enum.filter(fn ins -> ins[:type] == :animated_text and ins[:mode] == :ticker and i >= (ins[:at] || 0) and i < (ins[:at] || 0) + (ins[:dur] || 0) end)
+          |> Enum.filter(fn ins -> ins[:type] == :animated_text and ins[:mode] == :ticker and visible_at_frame?(ins, i) end)
         else
           []
         end
@@ -425,12 +493,23 @@ defmodule Montage.Render.OfflineRenderer do
         path when is_binary(path) and path != "" -> "fontfile='" <> String.replace(path, "'", "\\'") <> "'"
       end
 
+    fmt = fn f -> :erlang.float_to_binary(f, decimals: 3) end
+    enable_clause = fn ins ->
+      at_s = (ins[:at] || 0) / fps
+      dur = ins[:dur]
+      case dur do
+        d when is_integer(d) ->
+          end_s = ((ins[:at] || 0) + d) / fps
+          ":enable='between(t," <> fmt.(at_s) <> "," <> fmt.(end_s) <> ")'"
+        :infinity -> ":enable='gte(t," <> fmt.(at_s) <> ")'"
+        _ -> ":enable='gte(t," <> fmt.(at_s) <> ")'"
+      end
+    end
+
     {graph, out_label, _idx} =
       Enum.reduce(instr, {"", "[0:v]", 0}, fn ins, {acc, prev, idx} ->
         case ins[:type] do
           :text ->
-            start_s = ins[:at] / fps
-            end_s = (ins[:at] + ins[:dur]) / fps
             txt = escape_drawtext(ins[:text] || "")
             color = ffmpeg_color(ins[:color] || "white")
             size = max(10, (ins[:size] || 32))
@@ -449,13 +528,11 @@ defmodule Montage.Render.OfflineRenderer do
             filter =
               prev <> "drawtext=" <> font_opt <> ":text='" <> txt <> "':fontsize=" <> to_string(size) <>
               ":fontcolor=" <> color <> x_part <> ":y=" <> to_string(y) <> shadow <> box <>
-              ":enable='between(t," <> :erlang.float_to_binary(start_s, decimals: 3) <> "," <> :erlang.float_to_binary(end_s, decimals: 3) <> ")'" <> label
+              enable_clause.(ins) <> label
             {acc <> (if acc != "", do: ";", else: "") <> filter, label, idx + 1}
 
           :animated_text ->
             if ins[:mode] == :ticker do
-              start_s = ins[:at] / fps
-              end_s = (ins[:at] + ins[:dur]) / fps
               items = Enum.join(ins[:items] || [], "   •   ") |> String.upcase()
               txt = escape_drawtext(items)
               color = ffmpeg_color(ins[:color] || "#f2f2f2")
@@ -470,7 +547,7 @@ defmodule Montage.Render.OfflineRenderer do
                 prev <> "drawtext=" <> font_opt <> ":text='" <> txt <> "':fontsize=" <> to_string(size) <>
                 ":fontcolor=" <> color <> ":x=" <> x_expr <> ":y=" <> to_string(y) <> box_part <>
                 ":shadowcolor=black:shadowx=2:shadowy=2" <>
-                ":enable='between(t," <> :erlang.float_to_binary(start_s, decimals: 3) <> "," <> :erlang.float_to_binary(end_s, decimals: 3) <> ")'" <> label
+                enable_clause.(ins) <> label
               {acc <> (if acc != "", do: ";", else: "") <> filter, label, idx + 1}
             else
               {acc, prev, idx}
