@@ -35,7 +35,7 @@ Notes: always write fully functional code; prefer TDD (tests must fail before im
   - `/Users/mio/work/montage/test/unit/dsl_ast_normalization_test.exs`
 - [x] T003 [P] Unit test for compiler: background + rect + text → expected `-filter_complex` string fragments:
   - `/Users/mio/work/montage/test/unit/dsl_compiler_filtergraph_primitives_test.exs`
-- [ ] T004 [P] Unit test for compiler ticker/marquee animation (scrolling + loop):
+- [x] T004 [P] Unit test for compiler ticker/marquee animation (scrolling + loop):
   - `/Users/mio/work/montage/test/unit/dsl_compiler_ticker_test.exs`
 - [ ] T005 [P] Integration test: render Financial TV example (60s, 1920x1080@60fps) → valid MP4 at tmp path; skip if ffmpeg not found:
   - `/Users/mio/work/montage/test/integration/financial_tv_example_renders_test.exs`
