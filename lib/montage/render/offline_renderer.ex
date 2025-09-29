@@ -19,6 +19,7 @@ defmodule Montage.Render.OfflineRenderer do
            :seconds float() (live duration, optional)
   """
 
+  require Logger
   import Bitwise
 
   @font_w 5
@@ -493,65 +494,68 @@ defmodule Montage.Render.OfflineRenderer do
 
   defp draw_canvas_craft_frame(filename, w, h, instructions, frame_idx, fps) do
     with {:ok, handle} <- CanvasCraft.create_canvas(w, h) do
-      # Scene setup
-      _ = CanvasCraft.set_antialias(handle, 8)
-      _ = CanvasCraft.clear(handle, {0, 0, 0, 255})
-
-      # Load font (env override or priv/fonts/DejaVuSans.ttf)
-      _ = maybe_load_font(handle)
-
-      # Draw rects
-      instructions
-      |> Enum.filter(&(&1[:type] == :rect and visible_at_frame?(&1, frame_idx)))
-      |> Enum.each(fn ins ->
-        x = trunc(ins[:x] || 0)
-        y = trunc(ins[:y] || 0)
-        rw = trunc(ins[:w] || 0)
-        rh = trunc(ins[:h] || 0)
-        {r,g,b,a} = rgba(ins[:color] || "#ffffff")
-        _ = CanvasCraft.fill_rect(handle, x, y, rw, rh, {r,g,b,a})
-      end)
-
-      # Draw static texts
-      instructions
-      |> Enum.filter(&(&1[:type] == :text and visible_at_frame?(&1, frame_idx)))
-      |> Enum.each(fn ins ->
-        size = (ins[:size] || 24)
-        _ = CanvasCraft.set_font_size(handle, size)
-        {r,g,b,a} = rgba(ins[:color] || "#ffffff")
-        text = to_string(ins[:text] || "")
-        x = trunc(ins[:x] || 0)
-        y = trunc(ins[:y] || 0)
-        if ins[:shadow] do
-          _ = CanvasCraft.draw_text(handle, x + 2, y + 2, text, {0,0,0, a})
-        end
-        _ = CanvasCraft.draw_text(handle, x, y, text, {r,g,b,a})
-      end)
-
-      # Draw tickers (animated text)
-      instructions
-      |> Enum.filter(&(&1[:type] == :animated_text and &1[:mode] == :ticker and visible_at_frame?(&1, frame_idx)))
-      |> Enum.each(fn ins ->
-        items = Enum.join(ins[:items] || [], "   •   ") |> to_string()
-        long = String.duplicate(items <> "   •   ", 8)
-        speed = ins[:speed_px_s] || 240
-        x_off = ins[:x_offset] || 0
-        px = round(frame_idx * (speed / max(fps, 1)))
-        start_x = x_off + rem((w - rem(px, w + String.length(long) * 12)), w + String.length(long) * 12)
-        y = trunc(ins[:y] || 0)
-        size = ins[:size] || 28
-        _ = CanvasCraft.set_font_size(handle, size)
-        {r,g,b,a} = rgba(ins[:color] || "#f2f2f2")
-        if ins[:box] do
-          _ = CanvasCraft.fill_rect(handle, 0, y - (size + 8) |> max(0), w, size + 16, {0,0,0, 160})
-        end
-        _ = CanvasCraft.draw_text(handle, start_x, y, long, {r,g,b,a})
-      end)
-
+      draw_canvas_frame_to_handle(handle, w, h, instructions, frame_idx, fps)
       :ok = CanvasCraft.export_webp_to_file(handle, filename)
     else
       _ -> :ok
     end
+  end
+
+  defp draw_canvas_frame_to_handle(handle, w, _h, instructions, frame_idx, fps) do
+    # Scene setup
+    _ = CanvasCraft.set_antialias(handle, 8)
+    _ = CanvasCraft.clear(handle, {0, 0, 0, 255})
+
+    # Load default font (env override or priv/fonts/DejaVuSans.ttf)
+    _ = maybe_load_font(handle)
+
+    # Draw rects
+    instructions
+    |> Enum.filter(&(&1[:type] == :rect and visible_at_frame?(&1, frame_idx)))
+    |> Enum.each(fn ins ->
+      x = trunc(ins[:x] || 0)
+      y = trunc(ins[:y] || 0)
+      rw = trunc(ins[:w] || 0)
+      rh = trunc(ins[:h] || 0)
+      {r,g,b,a} = rgba(ins[:color] || "#ffffff")
+      _ = CanvasCraft.fill_rect(handle, x, y, rw, rh, {r,g,b,a})
+    end)
+
+    # Draw static texts (per-element font + size supported)
+    instructions
+    |> Enum.filter(&(&1[:type] == :text and visible_at_frame?(&1, frame_idx)))
+    |> Enum.each(fn ins ->
+      _ = maybe_use_element_font(handle, ins[:font])
+      size = (ins[:size] || ins[:font_size] || 24)
+      _ = CanvasCraft.set_font_size(handle, size)
+      {r,g,b,a} = rgba(ins[:color] || "#ffffff")
+      text = to_string(ins[:text] || "")
+      x = trunc(ins[:x] || 0)
+      y = trunc(ins[:y] || 0)
+      if ins[:shadow], do: _ = CanvasCraft.draw_text(handle, x + 2, y + 2, text, {0,0,0, a})
+      _ = CanvasCraft.draw_text(handle, x, y, text, {r,g,b,a})
+    end)
+
+    # Draw tickers (animated text) – use monospaced font for consistent widths
+    instructions
+    |> Enum.filter(&(&1[:type] == :animated_text and &1[:mode] == :ticker and visible_at_frame?(&1, frame_idx)))
+    |> Enum.each(fn ins ->
+      _ = load_mono_font(handle)
+      items = Enum.join(ins[:items] || [], "   •   ") |> to_string()
+      long = String.duplicate(items <> "   •   ", 8)
+      speed = ins[:speed_px_s] || 240
+      x_off = ins[:x_offset] || 0
+      px = round(frame_idx * (speed / max(fps, 1)))
+      start_x = x_off + rem((w - rem(px, w + String.length(long) * 12)), w + String.length(long) * 12)
+      y = trunc(ins[:y] || 0)
+      size = ins[:size] || ins[:font_size] || 28
+      _ = CanvasCraft.set_font_size(handle, size)
+      {r,g,b,a} = rgba(ins[:color] || "#f2f2f2")
+      if ins[:box], do: _ = CanvasCraft.fill_rect(handle, 0, y - (size + 8) |> max(0), w, size + 16, {0,0,0, 160})
+      _ = CanvasCraft.draw_text(handle, start_x, y, long, {r,g,b,a})
+    end)
+
+    :ok
   end
 
   defp rgba(<<"#", rest::binary>>) when byte_size(rest) == 6 do
@@ -561,6 +565,63 @@ defmodule Montage.Render.OfflineRenderer do
   defp rgba("white"), do: {255,255,255,255}
   defp rgba("black"), do: {0,0,0,255}
   defp rgba(_), do: {255,255,255,255}
+
+  # Choose ffmpeg encoder. Defaults to libx264; override with env MONTAGE_FFMPEG_CODEC.
+  defp preferred_encoder() do
+    case System.get_env("MONTAGE_FFMPEG_CODEC") do
+      "h264_videotoolbox" -> :h264_vt
+      "hevc_videotoolbox" -> :hevc_vt
+      "libx264" -> :libx264
+      _ -> :hevc_vt
+    end
+  end
+
+  defp bitrate_args() do
+    bv = System.get_env("MONTAGE_FFMPEG_BITRATE")
+    mr = System.get_env("MONTAGE_FFMPEG_MAXRATE")
+    bs = System.get_env("MONTAGE_FFMPEG_BUFSIZE")
+    args = []
+    args = if is_binary(bv) and bv != "", do: args ++ ["-b:v", bv], else: args
+    args = if is_binary(mr) and mr != "", do: args ++ ["-maxrate", mr], else: args
+    args = if is_binary(bs) and bs != "", do: args ++ ["-bufsize", bs], else: args
+    args
+  end
+
+  defp hw_bitrate_args_with_defaults() do
+    # If no env provided, default to 8M target with 16M buffer
+    args = bitrate_args()
+    if args == [] do
+      ["-b:v", "8M", "-maxrate", "8M", "-bufsize", "16M"]
+    else
+      args
+    end
+  end
+
+  defp encoder_args(:libx264, threads) do
+    crf = System.get_env("MONTAGE_FFMPEG_CRF") || "22"
+    ["-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-threads", Integer.to_string(max(1, threads))]
+  end
+  defp encoder_args(:h264_vt, _threads) do
+    ["-c:v", "h264_videotoolbox", "-profile:v", "high", "-level", "4.2" ] ++ hw_bitrate_args_with_defaults()
+  end
+  defp encoder_args(:hevc_vt, _threads) do
+    ["-c:v", "hevc_videotoolbox", "-tag:v", "hvc1", "-profile:v", "main", "-level", "5.1" ] ++ hw_bitrate_args_with_defaults()
+  end
+
+  defp output_pix_fmt(:h264_vt), do: "nv12"
+  defp output_pix_fmt(:hevc_vt), do: "nv12"
+  defp output_pix_fmt(_), do: "yuv420p"
+
+  # Color space filter args to preserve full range RGB -> YUV conversion
+  # Hardware encoders need explicit full range handling to avoid washed out colors
+  defp colorspace_filter_args(enc) when enc in [:h264_vt, :hevc_vt] do
+    # For hardware encoders: scale with full range in/out to preserve color fidelity
+    ["-vf", "scale=in_range=full:out_range=full", "-color_range", "pc"]
+  end
+  defp colorspace_filter_args(_enc) do
+    # For software encoders: standard full range conversion
+    ["-vf", "scale=in_range=full:out_range=full"]
+  end
 
   # Encode PPM frames to MP4 (legacy image_sequence backend)
   defp encode_frames_to_mp4(dir, plan, output_path) do
@@ -574,18 +635,23 @@ defmodule Montage.Render.OfflineRenderer do
         frame_count = max(length(files), 1)
         fps = plan.fps
         pattern = Path.join(dir, "frame_%06d.ppm")
+        threads = System.schedulers_online()
+        enc = preferred_encoder()
         args = [
+          "-hide_banner",
+          "-v", ffmpeg_loglevel(),
           "-y",
           "-f", "image2",
           "-start_number", "0",
           "-framerate", to_string(fps),
-          "-i", pattern,
-          "-frames:v", Integer.to_string(frame_count),
-          "-c:v", "libx264",
-          "-pix_fmt", "yuv420p",
+          "-i", pattern
+        ] ++ encoder_args(enc, threads) ++ [
+          "-pix_fmt", output_pix_fmt(enc),
           "-movflags", "+faststart",
+          "-frames:v", Integer.to_string(frame_count),
           output_path
         ]
+        Logger.debug("ffmpeg args: #{inspect(args)}")
         {out, status} = System.cmd(ffmpeg, args, stderr_to_stdout: true)
         if status == 0, do: {:ok, output_path}, else: {:error, {:encoder_failed, out}}
     end
@@ -596,6 +662,7 @@ defmodule Montage.Render.OfflineRenderer do
     case System.find_executable("ffmpeg") do
       nil -> {:error, :encoder_not_found}
       ffmpeg ->
+        before_reports = ffmpeg_reports()
         frames_cap = Keyword.get(opts, :max_frames, if(frames == :infinity, do: fps * 10, else: frames))
         total = if frames == :infinity, do: frames_cap, else: max(min(frames, frames_cap), 1)
 
@@ -603,121 +670,119 @@ defmodule Montage.Render.OfflineRenderer do
         File.rm_rf(fifo)
         {_, 0} = System.cmd("mkfifo", [fifo])
 
-        threads = max(1, System.schedulers_online())
+        threads = System.schedulers_online()
+        enc = Keyword.get(opts, :force_encoder, preferred_encoder())
+
+        # Build video filter args for color space handling
+        vf_args = colorspace_filter_args(enc)
 
         args = [
+          "-hide_banner",
+          "-report",
+          "-nostdin",
+          "-v", ffmpeg_loglevel(),
           "-y",
           "-f", "rawvideo",
           "-pix_fmt", "rgba",
           "-s", "#{w}x#{h}",
           "-r", to_string(fps),
           "-i", fifo,
-          "-an",
-          "-c:v", "libx264",
-          "-threads", Integer.to_string(threads),
-          "-pix_fmt", "yuv420p",
+          "-an"
+        ] ++ vf_args ++ encoder_args(enc, threads) ++ [
+          "-pix_fmt", output_pix_fmt(enc),
           "-movflags", "+faststart",
           "-frames:v", Integer.to_string(total),
           output_path
         ]
+        Logger.debug("ffmpeg args: #{inspect(args)}")
 
-        ff_task = Task.async(fn -> System.cmd(ffmpeg, args, stderr_to_stdout: true) end)
+        port = Port.open({:spawn_executable, ffmpeg}, [:binary, :exit_status, :stderr_to_stdout, {:args, args}])
 
         instructions = Map.get(plan, :instructions, [])
 
         write_res =
           case File.open(fifo, [:write, :raw, :binary]) do
             {:ok, io} ->
-              try do
-                for i <- 0..(total - 1) do
-                  with {:ok, handle} <- CanvasCraft.create_canvas(w, h) do
-                    _ = CanvasCraft.set_antialias(handle, 8)
-                    _ = CanvasCraft.clear(handle, {0, 0, 0, 255})
+              result =
+                try do
+                  for i <- 0..(total - 1) do
+                    with {:ok, handle} <- CanvasCraft.create_canvas(w, h) do
+                      # Draw the frame using the timeline instructions
+                      draw_canvas_frame_to_handle(handle, w, h, instructions, i, fps)
 
-                    # Load font (env override or priv/fonts/DejaVuSans.ttf)
-                    _ = maybe_load_font(handle)
-
-                    # Draw rects
-                    instructions
-                    |> Enum.filter(&(&1[:type] == :rect and visible_at_frame?(&1, i)))
-                    |> Enum.each(fn ins ->
-                      x = trunc(ins[:x] || 0)
-                      y = trunc(ins[:y] || 0)
-                      rw = trunc(ins[:w] || 0)
-                      rh = trunc(ins[:h] || 0)
-                      {r,g,b,a} = rgba(ins[:color] || "#ffffff")
-                      _ = CanvasCraft.fill_rect(handle, x, y, rw, rh, {r,g,b,a})
-                    end)
-
-                    # Draw static texts
-                    instructions
-                    |> Enum.filter(&(&1[:type] == :text and visible_at_frame?(&1, i)))
-                    |> Enum.each(fn ins ->
-                      size = (ins[:size] || 24)
-                      _ = CanvasCraft.set_font_size(handle, size)
-                      {r,g,b,a} = rgba(ins[:color] || "#ffffff")
-                      text = to_string(ins[:text] || "")
-                      x = trunc(ins[:x] || 0)
-                      y = trunc(ins[:y] || 0)
-                      if ins[:shadow], do: _ = CanvasCraft.draw_text(handle, x + 2, y + 2, text, {0,0,0, a})
-                      _ = CanvasCraft.draw_text(handle, x, y, text, {r,g,b,a})
-                    end)
-
-                    # Draw tickers
-                    instructions
-                    |> Enum.filter(&(&1[:type] == :animated_text and &1[:mode] == :ticker and visible_at_frame?(&1, i)))
-                    |> Enum.each(fn ins ->
-                      items = Enum.join(ins[:items] || [], "   •   ") |> to_string()
-                      long = String.duplicate(items <> "   •   ", 8)
-                      speed = ins[:speed_px_s] || 240
-                      x_off = ins[:x_offset] || 0
-                      px = round(i * (speed / max(fps, 1)))
-                      start_x = x_off + rem((w - rem(px, w + String.length(long) * 12)), w + String.length(long) * 12)
-                      y = trunc(ins[:y] || 0)
-                      size = ins[:size] || 28
-                      _ = CanvasCraft.set_font_size(handle, size)
-                      {r,g,b,a} = rgba(ins[:color] || "#f2f2f2")
-                      if ins[:box], do: _ = CanvasCraft.fill_rect(handle, 0, max(0, y - (size + 8)), w, size + 16, {0,0,0, 160})
-                      _ = CanvasCraft.draw_text(handle, start_x, y, long, {r,g,b,a})
-                    end)
-
-                    case CanvasCraft.export_raw(handle) do
-                      {:ok, {^w, ^h, stride, bin}} ->
-                        frame_bin = if stride == w * 4, do: bin, else: repack_rgba(bin, w, h, stride)
-                        :ok = IO.binwrite(io, frame_bin)
-                      other -> throw({:export_failed, other})
+                      case CanvasCraft.export_raw(handle) do
+                        {:ok, {^w, ^h, stride, bin}} ->
+                          frame_bin = if stride == w * 4, do: bin, else: repack_rgba(bin, w, h, stride)
+                          case IO.binwrite(io, frame_bin) do
+                            :ok -> :ok
+                            {:error, reason} ->
+                              Logger.error("[writer] failed to write frame ##{i}: #{inspect(reason)}")
+                              throw({:write_failed, reason})
+                          end
+                        other -> throw({:export_failed, other})
+                      end
+                    else
+                      other -> throw({:create_canvas_failed, other})
                     end
-                  else
-                    other -> throw({:create_canvas_failed, other})
                   end
+                  :ok
+                rescue
+                  e in [ErlangError, File.Error] ->
+                    Logger.error("[writer] exception: #{Exception.message(e)}")
+                    {:error, {:epipe, Exception.message(e)}}
+                catch
+                  {:write_failed, reason} -> {:error, {:epipe, reason}}
+                  {:export_failed, reason} -> {:error, {:export_failed, reason}}
+                  {:create_canvas_failed, reason} -> {:error, {:create_canvas_failed, reason}}
+                after
+                  File.close(io)
                 end
-                :ok
-              after
-                File.close(io)
-              end
+              result
             other -> other
           end
 
-        ff_res = Task.yield(ff_task, 120_000) || Task.shutdown(ff_task, :brutal_kill)
-        File.rm(fifo)
+        # If writing failed (e.g., EPIPE), collect logs immediately and return
+        early =
+          case write_res do
+            {:error, reason_tuple} ->
+              file_logs = read_new_report(before_reports)
+              File.rm(fifo)
+              Port.close(port)
+              {:early_error, {:error, {elem(reason_tuple, 0), 1, file_logs}}}
+            _ -> :ok
+          end
 
-        case {write_res, ff_res} do
-          {:ok, {:ok, {_out, 0}}} -> {:ok, output_path}
-          {:ok, {:ok, {out, code}}} -> {:error, {:encoder_failed, code, out}}
-          {other, {:ok, {out, code}}} -> {:error, {:stream_failed, other, out, code}}
-          {other, nil} -> {:error, {:ffmpeg_timeout, other}}
+        case early do
+          {:early_error, err} ->
+            case {enc, err, Keyword.has_key?(opts, :force_encoder)} do
+              {e, {:error, {_kind, _code, _logs}}, false} when e in [:h264_vt, :hevc_vt] ->
+                Logger.warning("HW encode failed; retrying with libx264")
+                stream_canvas_frames_to_mp4(plan, output_path, Keyword.put(opts, :force_encoder, :libx264))
+              _ -> err
+            end
+          :ok ->
+            # Wait for ffmpeg to finish encoding and exit (collects logs while waiting)
+            code = wait_for_port_exit(port, 30_000)
+            file_logs = read_new_report(before_reports)
+            all_logs = file_logs
+            File.rm(fifo)
+            case {write_res, code, Keyword.has_key?(opts, :force_encoder)} do
+              {:ok, 0, _} -> {:ok, output_path}
+              {{:error, {:epipe, _reason}}, _c, false} when enc in [:h264_vt, :hevc_vt] ->
+                Logger.warning("HW encode EPIPE; retrying with libx264")
+                stream_canvas_frames_to_mp4(plan, output_path, Keyword.put(opts, :force_encoder, :libx264))
+              {{:error, {:epipe, _reason}}, c, _forced} -> {:error, {:epipe, c, all_logs}}
+              {{:error, _} = err, _c, _} -> err
+              {_other, c, false} when c != 0 and enc in [:h264_vt, :hevc_vt] ->
+                Logger.warning("HW encode failed (exit #{c}); retrying with libx264")
+                stream_canvas_frames_to_mp4(plan, output_path, Keyword.put(opts, :force_encoder, :libx264))
+              {_other, c, _forced} when c != 0 -> {:error, {:encoder_failed, c, all_logs}}
+            end
         end
     end
   end
 
-  defp repack_rgba(bin, w, h, stride) do
-    row_bytes = w * 4
-    for row <- 0..(h - 1), into: <<>> do
-      off = row * stride
-      :binary.part(bin, off, row_bytes)
-    end
-  end
-
+  # Retry helper
   defp do_with_retries(retries, fun), do: exec_with_attempt(fun, 0, max(retries, 0))
 
   defp exec_with_attempt(fun, attempt, max_attempts) do
@@ -733,7 +798,97 @@ defmodule Montage.Render.OfflineRenderer do
     end
   end
 
-  # Prefer env MONTAGE_FONT_FILE, otherwise priv/fonts/DejaVuSans.ttf
+  # Read ffmpeg loglevel from env (default: debug)
+  defp ffmpeg_loglevel do
+    case System.get_env("MONTAGE_FFMPEG_LOGLEVEL") do
+      nil -> "debug"
+      "" -> "debug"
+      lvl -> lvl
+    end
+  end
+
+  # Wait for port to exit by receiving Port exit_status message directly
+  defp wait_for_port_exit(port, _timeout_ms) do
+    wait_port_exit_loop(port, "")
+  end
+
+  defp wait_port_exit_loop(port, logs) do
+    receive do
+      {^port, {:data, chunk}} ->
+        # Collect ffmpeg output while waiting
+        Logger.debug("[ffmpeg] #{String.trim_trailing(chunk)}")
+        wait_port_exit_loop(port, logs <> chunk)
+      {^port, {:exit_status, code}} ->
+        Logger.debug("[ffmpeg] exit status: #{code}")
+        code
+    end
+  end
+
+  # ffmpeg -report helpers
+  defp ffmpeg_reports() do
+    case File.ls(".") do
+      {:ok, list} ->
+        list
+        |> Enum.filter(&String.starts_with?(&1, "ffmpeg-"))
+        |> MapSet.new()
+      _ -> MapSet.new()
+    end
+  end
+
+  defp read_new_report(before) do
+    after_set = ffmpeg_reports()
+    new = MapSet.difference(after_set, before) |> MapSet.to_list()
+    path =
+      case new do
+        [one] -> one
+        [] -> newest_report()
+        many -> newest_by_mtime(many)
+      end
+
+    case path do
+      nil -> ""
+      file ->
+        case File.read(file) do
+          {:ok, bin} ->
+            sz = byte_size(bin)
+            if sz > 64_000, do: binary_part(bin, sz - 64_000, 64_000), else: bin
+          _ -> ""
+        end
+    end
+  end
+
+  defp newest_report() do
+    case File.ls(".") do
+      {:ok, list} ->
+        list
+        |> Enum.filter(&String.starts_with?(&1, "ffmpeg-"))
+        |> newest_by_mtime()
+      _ -> nil
+    end
+  end
+
+  defp newest_by_mtime(files) do
+    files
+    |> Enum.map(fn f -> {f, File.stat(f)} end)
+    |> Enum.filter(fn {_f, st} -> match?({:ok, _}, st) end)
+    |> Enum.max_by(fn {_f, {:ok, st}} -> st.mtime end, fn -> nil end)
+    |> case do
+      {f, _} -> f
+      _ -> nil
+    end
+  end
+
+  # Helper to repack RGBA rows when stride != width*4
+  defp repack_rgba(bin, w, h, stride) do
+    row_bytes = w * 4
+    for row <- 0..(h - 1), into: <<>> do
+      off = row * stride
+      :binary.part(bin, off, row_bytes)
+    end
+  end
+
+  # Font resolution
+  # Prefer env MONTAGE_FONT_FILE; else priv/fonts/DejaVuSans.ttf; element can override via :font
   defp default_font_path do
     env = System.get_env("MONTAGE_FONT_FILE")
     cond do
@@ -750,6 +905,37 @@ defmodule Montage.Render.OfflineRenderer do
 
   defp maybe_load_font(handle) do
     case default_font_path() do
+      nil -> :ok
+      path -> CanvasCraft.load_font(handle, path)
+    end
+  end
+
+  # Load per-element font when provided. Accepts :default, nil, or a TTF/OTF path.
+  defp maybe_use_element_font(handle, font_val) do
+    case font_val do
+      nil -> :ok
+      :default -> :ok
+      path when is_binary(path) -> CanvasCraft.load_font(handle, path)
+      _ -> :ok
+    end
+  end
+
+  # Monospace font for ticker: prefer priv/fonts/DejaVuSansMono.ttf; fallback to default font
+  defp mono_font_path do
+    case :code.priv_dir(:montage) do
+      dir when is_list(dir) or is_binary(dir) ->
+        mono = Path.join(to_string(dir), "fonts/DejaVuSansMono.ttf")
+        if File.exists?(mono) do
+          mono
+        else
+          default_font_path()
+        end
+      _ -> default_font_path()
+    end
+  end
+
+  defp load_mono_font(handle) do
+    case mono_font_path() do
       nil -> :ok
       path -> CanvasCraft.load_font(handle, path)
     end

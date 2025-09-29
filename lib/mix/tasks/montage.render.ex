@@ -6,15 +6,15 @@ defmodule Mix.Tasks.Montage.Render do
   Renders a video (or frames) from a Montage DSL timeline.
 
   Usage:
-      mix montage.render [OUTPUT_PATH] [--dsl PATH] [--backend image_sequence|canvas_craft] [--max-frames N] [--retries N] [--simulate transient] [--resume]
+      mix montage.render [OUTPUT_PATH] [--timeline,-t PATH] [--backend image_sequence|canvas_craft] [--max-frames N] [--retries N] [--simulate transient] [--resume]
 
   Defaults:
     OUTPUT_PATH: tmp/output.mp4
-    --dsl: timeline.exs
-    --backend: image_sequence (if not configured already)
+    --timeline: timeline.exs (in current directory)
+    --backend: canvas_craft (if not configured already)
 
   Options:
-    --dsl             Path to a DSL .exs file that evaluates to a DSL AST
+    --timeline, -t    Path to a DSL .exs file that evaluates to a DSL AST
     --backend         Drawing backend (:image_sequence | :canvas_craft)
     --max-frames      Limit frames rendered/encoded (for smoke tests)
     --retries, -r     Number of retries on transient failure (default 0)
@@ -31,7 +31,7 @@ defmodule Mix.Tasks.Montage.Render do
     {opts, positional, _} =
       OptionParser.parse(args,
         switches: [
-          dsl: :string,
+          timeline: :string,
           backend: :string,
           max_frames: :integer,
           retries: :integer,
@@ -39,16 +39,19 @@ defmodule Mix.Tasks.Montage.Render do
           resume: :boolean,
           open: :boolean
         ],
-        aliases: [r: :retries]
+        aliases: [r: :retries, t: :timeline, o: :open]
       )
 
     output_path = List.first(positional) || "tmp/output.mp4"
-    dsl_path = opts[:dsl] || "examples/output/timeline.exs"
+    dsl_path = opts[:dsl] || "timeline.exs"
 
     ensure_backend!(opts[:backend])
 
+    # Resolve path relative to current working directory
+    dsl_path = Path.expand(dsl_path)
+
     unless File.exists?(dsl_path) do
-      Mix.raise("DSL file not found: #{dsl_path}")
+      Mix.raise("DSL file not found: #{dsl_path}\nCurrent directory: #{File.cwd!()}\nSpecify with --dsl path/to/timeline.exs")
     end
 
     {dsl_ast, _binding} = Code.eval_file(dsl_path)
@@ -66,10 +69,41 @@ defmodule Mix.Tasks.Montage.Render do
     render_opts = [retries: retries, resume: resume, max_frames: max_frames]
     render_opts = if sim_opt, do: Keyword.put(render_opts, :simulate, sim_opt), else: render_opts
 
+    start_time = System.monotonic_time(:millisecond)
+
     case OfflineRenderer.render(plan, output_path, render_opts) do
       {:ok, path} ->
-        Mix.shell().info([:green, "Rendered: ", path])
+        end_time = System.monotonic_time(:millisecond)
+        elapsed_ms = end_time - start_time
+        elapsed_s = elapsed_ms / 1000.0
+
+        avg_ms_per_frame = if max_frames > 0, do: elapsed_ms / max_frames, else: 0
+        fps_actual = if elapsed_s > 0, do: max_frames / elapsed_s, else: 0
+        fps_from_avg = if avg_ms_per_frame > 0, do: 1000.0 / avg_ms_per_frame, else: 0
+
+        # Calculate real-time factor (how fast compared to playback)
+        video_fps = plan.fps || 60
+        video_duration_s = max_frames / video_fps
+        realtime_factor = if video_duration_s > 0, do: video_duration_s / elapsed_s, else: 0
+
+        Mix.shell().info([:green, "✓ Rendered: ", path])
+        Mix.shell().info([
+          :cyan,
+          "\nStatistics:\n",
+          "  Frames:           #{max_frames}\n",
+          "  Total time:       #{Float.round(elapsed_s, 2)}s\n",
+          "  Avg per frame:    #{Float.round(avg_ms_per_frame, 2)}ms (#{Float.round(fps_from_avg, 1)} fps)\n",
+          "  Render speed:     #{Float.round(fps_actual, 1)} fps\n",
+          "  Real-time factor: #{Float.round(realtime_factor, 2)}x (#{Float.round(video_duration_s, 2)}s video in #{Float.round(elapsed_s, 2)}s)"
+        ])
+
         if (opts[:open] || false) and System.find_executable("open"), do: System.cmd("open", [path])
+      {:error, {:epipe, code, logs}} ->
+        Mix.shell().error("ffmpeg stderr (epipe):\n" <> to_string(logs))
+        Mix.raise("Render failed: {:epipe, #{inspect(code)}}")
+      {:error, {:encoder_failed, code, logs}} ->
+        Mix.shell().error("ffmpeg stderr (encoder_failed):\n" <> to_string(logs))
+        Mix.raise("Render failed: {:encoder_failed, #{inspect(code)}}")
       {:error, reason} -> Mix.raise("Render failed: #{inspect(reason)}")
     end
   end
