@@ -6,7 +6,7 @@ defmodule Mix.Tasks.Montage.Render do
   Renders a video (or frames) from a Montage DSL timeline.
 
   Usage:
-      mix montage.render [OUTPUT_PATH] [--dsl PATH] [--backend image_sequence] [--max-frames N] [--retries N] [--simulate transient] [--resume]
+      mix montage.render [OUTPUT_PATH] [--dsl PATH] [--backend image_sequence|canvas_craft] [--max-frames N] [--retries N] [--simulate transient] [--resume]
 
   Defaults:
     OUTPUT_PATH: tmp/output.mp4
@@ -15,7 +15,7 @@ defmodule Mix.Tasks.Montage.Render do
 
   Options:
     --dsl             Path to a DSL .exs file that evaluates to a DSL AST
-    --backend         Drawing backend (:image_sequence)
+    --backend         Drawing backend (:image_sequence | :canvas_craft)
     --max-frames      Limit frames rendered/encoded (for smoke tests)
     --retries, -r     Number of retries on transient failure (default 0)
     --simulate        Simulate a failure: "transient"
@@ -80,7 +80,7 @@ defmodule Mix.Tasks.Montage.Render do
 
   defp ensure_backend!(nil) do
     case Application.get_env(:montage, :drawing_backend, :none) do
-      :none -> Application.put_env(:montage, :drawing_backend, :image_sequence)
+      :none -> Application.put_env(:montage, :drawing_backend, :canvas_craft)
       _ -> :ok
     end
   end
@@ -89,6 +89,7 @@ defmodule Mix.Tasks.Montage.Render do
     atom =
       case backend do
         "image_sequence" -> :image_sequence
+        "canvas_craft" -> :canvas_craft
         other ->
           try do
             String.to_existing_atom(other)
