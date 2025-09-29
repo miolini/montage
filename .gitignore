@@ -3,3 +3,4 @@ _build
 *.mp4
 deps
 tmp
+*.log
