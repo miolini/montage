@@ -123,8 +123,7 @@ defmodule Montage.DSL.Compiler do
   defp resolve_font(:default) do
     case System.get_env("MONTAGE_FONT_FILE") do
       nil ->
-        Logger.warning("MONTAGE_FONT_FILE not set; falling back to Helvetica")
-        "Helvetica"
+        Path.join(:code.priv_dir(:montage), "fonts/DejaVuSans.ttf")
       path when is_binary(path) and path != "" -> path
     end
   end

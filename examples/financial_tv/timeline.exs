@@ -127,18 +127,19 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: :infinity do
 
         # Main branding - premium look with accent
         rect(x: 0, y: 220, w: 6, h: 280, color: palette.accent_line),
-        text(x: left_margin, y: 280, text: show_title_main, font: font, size: 156, color: palette.primary_light, align: :left, shadow: true),
-        text(x: left_margin, y: 420, text: show_title_sub, font: font, size: 176, color: palette.light, align: :left, shadow: true),
+        text(x: left_margin, y: 280, text: show_title_main, font: font, size: 156, color: palette.primary_light, align: :left, shadow: false),
+        text(x: left_margin, y: 420, text: show_title_sub, font: font, size: 176, color: palette.light, align: :left, shadow: false),
         rect(x: left_margin, y: 440, w: 600, h: 3, color: palette.accent_line),
         text(x: left_margin, y: 500, text: presenters, font: font, size: 44, color: palette.text_light, align: :left),
 
+
         # Stock ticker band - polished design
-        rect(x: 0, y: 848, w: 1920, h: 68, color: palette.bg_medium),
-        rect(x: 0, y: 848, w: 1920, h: 3, color: palette.accent_line),
-        rect(x: 24, y: 860, w: 240, h: 44, color: palette.badge_red),
-        rect(x: 24, y: 860, w: 6, h: 44, color: palette.red),
-        text(x: 144, y: 888, text: "IMPERIAL HOLOVISION HD", font: font, size: 19, color: palette.light, align: :center, shadow: true),
-        ticker(y: 884, height: 22, speed_px_s: 320, items: stock_ticker, x_offset: 284, color: palette.light, box: true, box_color: palette.bg_medium),
+        rect(x: 0, y: 918, w: 1920, h: 68, color: palette.bg_medium),
+        rect(x: 0, y: 918, w: 1920, h: 3, color: palette.accent_line),
+        rect(x: 24, y: 928, w: 240, h: 44, color: palette.badge_red),
+        rect(x: 24, y: 928, w: 6, h: 44, color: palette.red),
+        text(x: 35, y: 941, text: "IMPERIAL HOLOVISION HD", font: font, size: 19, color: palette.light, align: :left, shadow: false),
+        ticker(y: 941, height: 22, speed_px_s: 320, items: stock_ticker, x_offset: 284, color: palette.light, box: true, box_color: palette.bg_medium),
 
         # Lower third - premium design
         rect(x: 0, y: 992, w: 1920, h: 88, color: palette.rail),
@@ -146,18 +147,12 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: :infinity do
         rect(x: 0, y: 996, w: 1920, h: 2, color: palette.accent_line),
 
         # Time and LIVE indicator with better styling
-        rect(x: 24, y: 1004, w: 132, h: 64, color: palette.bg_light),
         rect(x: 24, y: 1004, w: 4, h: 64, color: palette.accent_line),
-        text(x: 90, y: 1030, text: "17:48 GT", font: font, size: 20, color: palette.light, align: :center),
-        rect(x: 54, y: 1048, w: 72, h: 20, color: palette.badge_red),
-        text(x: 90, y: 1061, text: "LIVE", font: font, size: 15, color: palette.light, align: :center),
-
-        # News headline with better hierarchy
-        text(x: 176, y: 1024, text: lower_headline, font: font, size: 30, color: palette.text_dark, align: :left),
-
+        text(x: 90, y: 1026, text: DateTime.utc_now() |> Calendar.strftime("%H:%M GT"), font: font, size: 20, color: palette.light, align: :center),
+        rect(x: 50, y: 1044, w: 80, h: 20, color: palette.badge_red),
+        text(x: 90, y: 1058, text: "LIVE", font: font, size: 15, color: palette.light, align: :center),
         # News ticker with readable background
-        rect(x: 176, y: 1050, w: 1720, h: 26, color: palette.red),
-        ticker(y: 1058, height: 18, speed_px_s: 280, items: news_ticker, x_offset: 176, color: palette.light, box: false)
+        ticker(y: 1048, height: 18, speed_px_s: 380, items: news_ticker, x_offset: 176, color: palette.light, box: false)
       ]
     end
   ]
