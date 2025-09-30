@@ -57,7 +57,7 @@ defmodule Montage.Render.LiveStreamer do
 
       # Stream to YouTube Live
       LiveStreamer.stream(plan,
-        {:youtube, "rtmp://a.rtmp.youtube.com/live2", "your-stream-key"},
+        {:youtube, "rtmps://a.rtmp.youtube.com/live2", "your-stream-key"},
         duration: 3600, threads: 8)
 
       # Stream to file for testing

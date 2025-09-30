@@ -23,8 +23,8 @@ defmodule Mix.Tasks.Montage.Live do
 
       --timeline, -t PATH      Path to timeline DSL file (default: timeline.exs)
       --stream-key, -k KEY     Stream key for YouTube or Twitch
-      --rtmp-url, -r URL       RTMP URL (default for YouTube: rtmp://a.rtmp.youtube.com/live2)
-                               (default for Twitch: rtmp://live.twitch.tv/app)
+      --rtmp-url, -r URL       RTMP URL (default for YouTube: rtmps://a.rtmp.youtube.com/live2)
+                               (default for Twitch: rtmps://live.twitch.tv/app)
       --fps, -f N              Override FPS from timeline (e.g., 30, 60)
       --duration, -d SECONDS   Stream duration in seconds (default: infinite)
       --threads, -j N          Number of parallel rendering threads (default: CPU cores)
@@ -178,7 +178,7 @@ defmodule Mix.Tasks.Montage.Live do
       nil ->
         Mix.raise("YouTube streaming requires --stream-key option")
       stream_key ->
-        rtmp_url = opts[:rtmp_url] || "rtmp://a.rtmp.youtube.com/live2"
+        rtmp_url = opts[:rtmp_url] || "rtmps://a.rtmp.youtube.com/live2"
         {:youtube, rtmp_url, stream_key}
     end
   end
