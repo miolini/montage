@@ -526,7 +526,8 @@ defmodule Montage.Render.OfflineRenderer do
   end
 
   # Pre-compute render context to avoid repeated work per frame
-  defp precompute_render_context(instructions, w, fps) do
+  # Public for use by LiveStreamer
+  def precompute_render_context(instructions, w, fps) do
     # Resolve font paths once
     default_font = default_font_path()
     mono_font = mono_font_path()
@@ -604,7 +605,8 @@ defmodule Montage.Render.OfflineRenderer do
     end
   end
 
-  defp draw_canvas_frame_to_handle(handle, w, _h, render_ctx, frame_idx, _fps) do
+  # Public for use by LiveStreamer
+  def draw_canvas_frame_to_handle(handle, w, _h, render_ctx, frame_idx, _fps) do
     # Scene setup
     _ = CanvasCraft.set_antialias(handle, 8)
     _ = CanvasCraft.clear(handle, {0, 0, 0, 255})
@@ -1054,7 +1056,8 @@ defmodule Montage.Render.OfflineRenderer do
   end
 
   # Helper to repack RGBA rows when stride != width*4
-  defp repack_rgba(bin, w, h, stride) do
+  # Public for use by LiveStreamer
+  def repack_rgba(bin, w, h, stride) do
     row_bytes = w * 4
     for row <- 0..(h - 1), into: <<>> do
       off = row * stride

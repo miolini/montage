@@ -72,7 +72,7 @@ right_rail_x = 1470
 right_rail_w = 400
 
 # Live timeline (unbounded)
-timeline fps: 60, width: 1920, height: 1080, duration_s: :infinity do
+timeline fps: 24, width: 1920, height: 1080, duration_s: :infinity do
   [
     scene(at_s: 0, duration_s: :infinity) do
       [
@@ -142,12 +142,12 @@ timeline fps: 60, width: 1920, height: 1080, duration_s: :infinity do
         ticker(y: 941, height: 22, speed_px_s: 320, items: stock_ticker, x_offset: 284, color: palette.light, box: true, box_color: palette.bg_medium),
 
         # Lower third - premium design
-        rect(x: 0, y: 992, w: 1920, h: 88, color: palette.rail),
+        rect(x: 0, y: 992, w: 1920, h: 88, color: palette.red),
         rect(x: 0, y: 992, w: 1920, h: 4, color: palette.accent),
         rect(x: 0, y: 996, w: 1920, h: 2, color: palette.accent_line),
 
         # Time and LIVE indicator with better styling
-        rect(x: 24, y: 1004, w: 4, h: 64, color: palette.accent_line),
+        rect(x: 24, y: 1004, w: 4, h: 64, color: palette.rail),
         text(x: 90, y: 1026, text: DateTime.utc_now() |> Calendar.strftime("%H:%M GT"), font: font, size: 20, color: palette.light, align: :center),
         rect(x: 50, y: 1044, w: 80, h: 20, color: palette.badge_red),
         text(x: 90, y: 1058, text: "LIVE", font: font, size: 15, color: palette.light, align: :center),
