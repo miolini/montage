@@ -807,10 +807,12 @@ defmodule Montage.Render.OfflineRenderer do
             {:ok, io} ->
               result =
                 try do
-                  # Stream frames with very high concurrency to keep all cores busy
-                  # MP4 encoding requires sequential write, so we need many frames in-flight
-                  # to hide the latency of the pipe write and ffmpeg encoding.
-                  # Use 8x oversampling for MP4 (vs 4x for image sequences) due to pipe bottleneck.
+                  # Stream frames with parallel rendering.
+                  # NOTE: MP4 encoding has lower CPU utilization than image sequences due to:
+                  # 1. CanvasCraft NIFs block normal schedulers (don't use dirty schedulers)
+                  # 2. ordered:true in async_stream enforces sequential pipe writes
+                  # 3. Combined NIF blocking + ordered streaming limits parallelism to ~2-3 cores
+                  # To achieve full CPU utilization, render to image sequence first, then encode.
                   if parallel_threads > 1 do
                     0..(total - 1)
                     |> Task.async_stream(
@@ -827,9 +829,9 @@ defmodule Montage.Render.OfflineRenderer do
                           other -> {:error, {:create_canvas_failed, other}}
                         end
                       end,
-                      max_concurrency: parallel_threads * 8,  # 8x for MP4 pipe writes
+                      max_concurrency: parallel_threads * 8,  # 8x oversampling to compensate for NIF blocking
                       timeout: :infinity,
-                      ordered: true  # Must be ordered to write frames in sequence
+                      ordered: true  # Required for sequential pipe writes to ffmpeg
                     )
                     |> Enum.each(fn
                       {:ok, {:ok, frame_bin}} ->
@@ -916,6 +918,41 @@ defmodule Montage.Render.OfflineRenderer do
                 stream_canvas_frames_to_mp4(plan, output_path, Keyword.put(opts, :force_encoder, :libx264))
               {_other, c, _forced} when c != 0 -> {:error, {:encoder_failed, c, all_logs}}
             end
+        end
+    end
+  end
+
+  # Consumer process that receives frames and writes them in order to the pipe
+  defp stream_frames_to_pipe(io, total, parent) do
+    next_frame = 0
+    buffer = %{}
+    stream_frames_loop(io, total, parent, next_frame, buffer)
+  end
+
+  defp stream_frames_loop(io, total, parent, next_frame, buffer) do
+    cond do
+      next_frame >= total ->
+        # All frames written
+        send(parent, {:consumer_done, :ok})
+
+      Map.has_key?(buffer, next_frame) ->
+        # Next frame is ready, write it
+        frame_bin = Map.fetch!(buffer, next_frame)
+        case IO.binwrite(io, frame_bin) do
+          :ok ->
+            stream_frames_loop(io, total, parent, next_frame + 1, Map.delete(buffer, next_frame))
+          {:error, reason} ->
+            send(parent, {:consumer_error, {:write_failed, reason}})
+        end
+
+      true ->
+        # Wait for more frames
+        receive do
+          {:frame, i, frame_bin} ->
+            stream_frames_loop(io, total, parent, next_frame, Map.put(buffer, i, frame_bin))
+          :done ->
+            # Producer is done, just keep writing buffered frames
+            stream_frames_loop(io, total, parent, next_frame, buffer)
         end
     end
   end

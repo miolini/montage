@@ -30,7 +30,7 @@ defmodule Montage.MixProject do
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
-      {:canvas_craft, "~> 0.2.0"}
+      {:canvas_craft, "~> 0.2.1"}
     ]
   end
 
